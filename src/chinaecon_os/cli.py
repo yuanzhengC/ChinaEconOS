@@ -2,7 +2,9 @@
 
 基于 ``typer`` + ``rich`` 构建：
 - Phase 0：系统诊断与各引擎命令框架；
-- Phase 1：完整接入 ``chinaecon geo trace`` 与 ``chinaecon geo align`` 时序行政区划血缘引擎。
+- Phase 1：完整接入 ``chinaecon geo trace`` 与 ``chinaecon geo align`` 时序行政区划血缘引擎；
+- Phase 2：完整接入 ``chinaecon entity status / normalize / match`` 企业实体消歧引擎；
+- Phase 3：完整接入 ``chinaecon survey status / profile / harmonize`` 微观调查跨期对齐与异常探针引擎。
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from rich.tree import Tree
 from chinaecon_os import __version__
 from chinaecon_os.core.config import get_settings
 from chinaecon_os.core.db import compute_file_sha256
+from chinaecon_os.core.models import DataArtifactRef
 from chinaecon_os.entity_resolver import (
     EntityMatcher,
     FirmAliasGraph,
@@ -30,6 +33,12 @@ from chinaecon_os.geo_lineage import (
     ChangeType,
     SplitPolicy,
     align_panel,
+)
+from chinaecon_os.survey_harmonizer import (
+    ContaminationRisk,
+    ProbeSeverity,
+    harmonize_from_yaml,
+    profile_survey_file,
 )
 
 console = Console()
@@ -65,7 +74,7 @@ entity_app = typer.Typer(
     no_args_is_help=True,
 )
 survey_app = typer.Typer(
-    help="[bold]survey_harmonizer[/bold] — 微观家户与企业追踪调查跨波次变量协调引擎（预留）",
+    help="[bold]survey_harmonizer[/bold] — 微观调查数据跨期语义对齐与确定性异常探针引擎",
     rich_markup_mode="rich",
     no_args_is_help=True,
 )
@@ -133,7 +142,11 @@ def info() -> None:
         "Ready (MVP)",
         f"内置 {alias_graph.canonical_entity_count} 家企业 {alias_graph.record_count} 条曾用名/USCC 别名，支持三级仲裁与分支隔离",
     )
-    table.add_row("survey_harmonizer", "Placeholder", "微观追踪调查跨波次协调引擎（Phase 3 规划）")
+    table.add_row(
+        "survey_harmonizer",
+        "Ready (MVP)",
+        "支持 .csv/.dta 标签剖析、YAML 跨期对齐与 4 项确定性跨期异常探针（单位/量表/漂移/缺失码）",
+    )
     table.add_row("lineage_compiler", "Placeholder", "数据血缘图谱与审稿级复现包编译器（Phase 4 规划）")
     table.add_row("mcp_server", "Placeholder", "FastMCP 工具服务入口（最小健康检查占位）")
 
@@ -566,8 +579,319 @@ def entity_match(
 
 @survey_app.command("status")
 def survey_status() -> None:
-    """查看 survey_harmonizer 引擎状态。"""
-    _print_placeholder("survey_harmonizer", "CFPS/CHFS/CHARLS 等跨波次变量协调与缺失编码审计。")
+    """查看 survey_harmonizer 引擎就绪状态与内置异常探针清单。"""
+    console.print(
+        Panel.fit(
+            "支持格式: [bold cyan].csv / Stata .dta[/bold cyan]（自动提取 variable_labels 与 value_labels）\n"
+            "对齐机制: [bold green]Pydantic v2 + YAML 声明式跨期规范[/bold green]（缺失码置空留痕 · 单位换算 · 量表反转 · 离散重编码）\n"
+            "四大确定性探针: [bold magenta]量级/单位突变[/bold magenta] · [bold yellow]量表方向反转[/bold yellow] · "
+            "[bold cyan]KS 分布漂移[/bold cyan] · [bold red]残余特殊缺失码[/bold red]\n"
+            "审计不变量: [bold green]dropped_rows == 0[/bold green]（清洗前后非空样本变化全量入账）",
+            title="survey_harmonizer · 引擎就绪",
+            border_style="green",
+        )
+    )
+
+
+@survey_app.command("profile")
+def survey_profile(
+    file_path: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="待剖析的微观调查数据文件路径（支持 .csv 与 Stata .dta）。",
+    ),
+    json_out: Path | None = typer.Option(
+        None,
+        "--json-out",
+        help="可选：将完整元数据与特殊缺失编码画像导出为 JSON 文件。",
+    ),
+) -> None:
+    """剖析 .csv / .dta 调查元数据，展示变量标签、值标签与疑似特殊缺失编码风险告警。"""
+    profile = profile_survey_file(file_path)
+
+    if json_out is not None:
+        out_path = json_out.expanduser().resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(profile.model_dump_json(indent=2), encoding="utf-8")
+
+    header_lines = [
+        f"文件名称: [bold cyan]{profile.file_name}[/bold cyan] ([bold]{profile.file_format.upper()}[/bold])   "
+        f"样本量: [bold white]{profile.row_count}[/bold white] 行 × [bold white]{profile.column_count}[/bold white] 列",
+        f"Stata 元数据: 变量标签={'[bold green]有[/bold green]' if profile.has_variable_labels else '[dim]无[/dim]'} · "
+        f"值标签={'[bold green]有[/bold green]' if profile.has_value_labels else '[dim]无[/dim]'}   "
+        f"SHA-256: [dim]{profile.sha256[:16]}...[/dim]",
+        f"潜在缺失码污染变量数: "
+        f"{'[bold red]' + str(profile.contaminated_variable_count) + '[/bold red]' if profile.contaminated_variable_count > 0 else '[bold green]0[/bold green]'}",
+    ]
+    console.print(
+        Panel.fit(
+            "\n".join(header_lines),
+            title="ChinaEconOS · 微观调查元数据剖析概览",
+            border_style="cyan",
+        )
+    )
+
+    risk_styles: dict[ContaminationRisk, str] = {
+        ContaminationRisk.HIGH: "bold red",
+        ContaminationRisk.MEDIUM: "bold yellow",
+        ContaminationRisk.LOW: "cyan",
+        ContaminationRisk.NONE: "green",
+    }
+
+    var_table = Table(
+        title="变量画像、Stata 标签与疑似特殊缺失编码扫描",
+        show_header=True,
+        header_style="bold cyan",
+    )
+    var_table.add_column("变量名", style="bold white", no_wrap=True)
+    var_table.add_column("类型", style="dim", no_wrap=True)
+    var_table.add_column("变量标签 / 值标签", style="white")
+    var_table.add_column("非空 / 缺失率", justify="right", no_wrap=True)
+    var_table.add_column("区间 [min, med, max]", justify="right", no_wrap=True)
+    var_table.add_column("疑似特殊缺失编码", style="yellow")
+    var_table.add_column("风险", no_wrap=True)
+
+    for v in profile.variables:
+        label_parts: list[str] = []
+        if v.variable_label:
+            label_parts.append(v.variable_label)
+        if v.value_labels:
+            preview_items = list(v.value_labels.items())[:3]
+            preview_txt = ", ".join(f"{k}={val}" for k, val in preview_items)
+            if len(v.value_labels) > 3:
+                preview_txt += ", ..."
+            label_parts.append(f"[dim]{{{preview_txt}}}[/dim]")
+        label_display = "\n".join(label_parts) if label_parts else "[dim]—[/dim]"
+
+        if v.is_numeric and v.min_val is not None and v.median_val is not None and v.max_val is not None:
+            range_display = f"[{v.min_val:,.2g}, {v.median_val:,.2g}, {v.max_val:,.2g}]"
+        else:
+            range_display = "[dim]—[/dim]"
+
+        if v.suspected_missing_codes:
+            hits_txt = " · ".join(
+                f"{h.code}({h.count}条,{h.ratio:.1%})"
+                for h in v.suspected_missing_codes[:4]
+            )
+        else:
+            hits_txt = "[dim]无[/dim]"
+
+        r_style = risk_styles[v.contamination_risk]
+        var_table.add_row(
+            v.name,
+            v.dtype,
+            label_display,
+            f"{v.non_null_count} ({v.null_rate:.1%})",
+            range_display,
+            hits_txt,
+            f"[{r_style}]{v.contamination_risk.value.upper()}[/{r_style}]",
+        )
+
+    console.print(var_table)
+    if json_out is not None:
+        console.print(f"[bold green]画像 JSON 已保存至:[/bold green] {json_out.expanduser().resolve()}")
+
+
+@survey_app.command("harmonize")
+def survey_harmonize(
+    spec: Path = typer.Option(
+        ...,
+        "--spec",
+        "-s",
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="声明式跨波次对齐 YAML 规范文件路径。",
+    ),
+    output: Path = typer.Option(
+        ...,
+        "--output",
+        "-o",
+        help="输出目录（写入 harmonized_panel.csv / probe_alerts.csv / variable_audit.csv / audit_report.json）。",
+    ),
+    export_dta: bool = typer.Option(
+        False,
+        "--export-dta",
+        help="是否同时额外导出 Stata 118 格式的 harmonized_panel.dta。",
+    ),
+) -> None:
+    """执行跨波次微观调查对齐，自动运行 4 项确定性异常探针并输出严格审计报告。"""
+    result = harmonize_from_yaml(spec)
+
+    out_dir = output.expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    panel_csv = out_dir / "harmonized_panel.csv"
+    alerts_csv = out_dir / "probe_alerts.csv"
+    var_audit_csv = out_dir / "variable_audit.csv"
+    audit_json = out_dir / "audit_report.json"
+
+    result.panel_df.to_csv(panel_csv, index=False, encoding="utf-8-sig")
+    result.probe_alerts_df.to_csv(alerts_csv, index=False, encoding="utf-8-sig")
+    result.variable_audit_df.to_csv(var_audit_csv, index=False, encoding="utf-8-sig")
+
+    output_artifacts = [
+        DataArtifactRef.from_file(
+            artifact_id="harmonized_panel_csv",
+            file_path=panel_csv,
+            sha256=compute_file_sha256(panel_csv),
+            row_count=len(result.panel_df),
+        ),
+        DataArtifactRef.from_file(
+            artifact_id="probe_alerts_csv",
+            file_path=alerts_csv,
+            sha256=compute_file_sha256(alerts_csv),
+            row_count=len(result.probe_alerts_df),
+        ),
+    ]
+
+    if export_dta:
+        panel_dta = out_dir / "harmonized_panel.dta"
+        dta_df = result.panel_df.copy()
+        for col in dta_df.columns:
+            if dta_df[col].dtype == "object" or str(dta_df[col].dtype) == "string":
+                dta_df[col] = dta_df[col].fillna("").astype(str)
+        dta_df.to_stata(panel_dta, write_index=False, version=118)
+        output_artifacts.append(
+            DataArtifactRef.from_file(
+                artifact_id="harmonized_panel_dta",
+                file_path=panel_dta,
+                sha256=compute_file_sha256(panel_dta),
+                row_count=len(dta_df),
+            )
+        )
+
+    result.audit.audit_report.output_artifacts = output_artifacts
+    audit_json.write_text(result.audit.model_dump_json(indent=2), encoding="utf-8")
+
+    # 1. 跨期变量对齐与清洗前后统计对比表
+    var_table = Table(
+        title=f"ChinaEconOS · 跨波次变量对齐与样本清洗明细（{result.audit.survey_name}）",
+        show_header=True,
+        header_style="bold cyan",
+    )
+    var_table.add_column("统一变量", style="bold white", no_wrap=True)
+    var_table.add_column("波次", justify="center", style="cyan", no_wrap=True)
+    var_table.add_column("原始变量", style="dim", no_wrap=True)
+    var_table.add_column("非空 (前→后)", justify="right", no_wrap=True)
+    var_table.add_column("特殊缺失置空", justify="right", no_wrap=True)
+    var_table.add_column("清洗后均值", justify="right", style="green", no_wrap=True)
+    var_table.add_column("清洗后中位数", justify="right", style="green", no_wrap=True)
+    var_table.add_column("已应用规则", style="dim")
+
+    # 按统一变量分组、波次升序展示，便于直观对比相邻波次清洗前后均值与中位数
+    var_order = {v.target_var: idx for idx, v in enumerate(result.audit.variable_audits)}
+    sorted_var_audits = sorted(
+        result.audit.variable_audits,
+        key=lambda va: (var_order.get(va.target_var, 999), va.wave),
+    )
+
+    for va in sorted_var_audits:
+        mean_str = f"{va.mean_after:,.2f}" if va.mean_after is not None else "—"
+        med_str = f"{va.median_after:,.2f}" if va.median_after is not None else "—"
+        cleaned_str = (
+            f"[bold yellow]{va.converted_missing_count}[/bold yellow]"
+            if va.converted_missing_count > 0
+            else "[dim]0[/dim]"
+        )
+        var_table.add_row(
+            va.target_var,
+            str(va.wave),
+            va.raw_var or "—",
+            f"{va.non_null_before} → {va.non_null_after}",
+            cleaned_str,
+            mean_str,
+            med_str,
+            ", ".join(va.applied_transforms),
+        )
+    console.print(var_table)
+
+    # 2. 确定性跨期异常探针告警诊断表
+    severity_styles: dict[ProbeSeverity, str] = {
+        ProbeSeverity.CRITICAL: "bold red",
+        ProbeSeverity.WARN: "bold yellow",
+        ProbeSeverity.INFO: "bold cyan",
+    }
+
+    if result.audit.probe_alerts:
+        probe_table = Table(
+            title="survey_harmonizer · 确定性跨期异常探针诊断告警（Probes）",
+            show_header=True,
+            show_lines=True,
+            header_style="bold red",
+        )
+        probe_table.add_column("级别", no_wrap=True)
+        probe_table.add_column("变量", style="bold white", no_wrap=True)
+        probe_table.add_column("探针类型", style="bold magenta", no_wrap=True)
+        probe_table.add_column("波次", style="cyan", no_wrap=True)
+        probe_table.add_column("异常诊断与可执行修复建议", style="white", overflow="fold")
+
+        for alert in result.audit.probe_alerts:
+            s_style = severity_styles[alert.severity]
+            body = (
+                f"{alert.message}\n"
+                f"[bold green]修复建议:[/bold green] [cyan]{alert.recommendation}[/cyan]"
+            )
+            probe_table.add_row(
+                f"[{s_style}]{alert.severity.value}[/{s_style}]",
+                alert.variable,
+                alert.probe_name,
+                alert.wave_pair,
+                body,
+            )
+        console.print(probe_table)
+    else:
+        console.print(
+            Panel.fit(
+                "[bold green]✓ 全部 4 项确定性跨期异常探针检验通过（0 CRITICAL · 0 WARN · 0 INFO）[/bold green]\n"
+                "未发现量级/单位突变、量表方向反转、跨期分布剧烈漂移或残余特殊缺失编码。",
+                title="survey_harmonizer · 探针诊断通过",
+                border_style="green",
+            )
+        )
+
+    # 3. 严格样本审计汇总表
+    audit = result.audit
+    core_audit = audit.audit_report
+    summary_table = Table(
+        title="survey_harmonizer · 严格审计汇总（dropped_rows == 0）",
+        show_header=True,
+        header_style="bold green",
+    )
+    summary_table.add_column("审计指标", style="bold white")
+    summary_table.add_column("统计值 / SHA-256", style="cyan")
+
+    waves_str = ", ".join(str(w) for w in audit.waves_processed)
+    summary_table.add_row("已对齐调查波次", waves_str)
+    summary_table.add_row(
+        "输入总行数 / 输出面板总行数",
+        f"{core_audit.total_input_rows} / {core_audit.total_output_rows}",
+    )
+    summary_table.add_row(
+        "不重复个体/家庭总数 / 全波次平衡样本数",
+        f"{audit.total_unique_entities} / {audit.balanced_entities}",
+    )
+    summary_table.add_row(
+        "探针告警汇总 (CRITICAL / WARN / INFO)",
+        f"[bold red]{audit.critical_alert_count}[/bold red] / "
+        f"[bold yellow]{audit.warn_alert_count}[/bold yellow] / "
+        f"[bold cyan]{audit.info_alert_count}[/bold cyan]",
+    )
+    summary_table.add_row(
+        "静默丢弃行数 (dropped_rows)",
+        f"[bold green]{core_audit.dropped_rows}[/bold green]",
+    )
+    panel_sha = output_artifacts[0].sha256
+    summary_table.add_row("输出面板 SHA-256", f"{panel_sha[:16]}...")
+
+    console.print(summary_table)
+    console.print(
+        f"[bold green]已输出至目录:[/bold green] {out_dir} "
+        f"([cyan]harmonized_panel.csv[/cyan] · [yellow]probe_alerts.csv[/yellow] · [cyan]audit_report.json[/cyan])"
+    )
 
 
 @lineage_app.command("status")

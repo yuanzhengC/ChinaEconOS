@@ -1,0 +1,64 @@
+# ChinaEconOS survey_harmonizer 演示配置（按探针建议修复全部三大陷阱版本）
+# 修复项：
+#   1. income (2022):       配置 scale_factor: 10000，将「万元」统一折算回「元」
+#   2. satisfaction (2022): 配置 invert_scale: [1, 5]，将反向 1-5 量表还原为 5=非常满意
+#   3. consumption (2022):  配置 missing_codes: [-8, -9]，将跳答/拒答码置空并在 consumption__raw_missing 留痕
+
+survey_name: ChinaRuralHouseholdPanel_Fixed
+description: 按确定性探针建议完成口径统一与缺失码治理后的 2018-2022 家庭面板
+id_col: hhid
+wave_col: wave
+preserve_missing_flags: true
+
+waves:
+  - wave: 2018
+    path: survey_2018.dta
+  - wave: 2022
+    path: survey_2022.dta
+
+variables:
+  - target_var: income
+    label: 家庭年纯收入
+    var_type: continuous
+    unit: 元
+    waves:
+      2018:
+        raw_var: fincome18
+      2022:
+        raw_var: fincome22
+        scale_factor: 10000
+        transform_note: 2022波次问卷以万元记录，乘10000对齐至2018年元口径
+
+  - target_var: satisfaction
+    label: 生活总体满意度
+    var_type: ordinal
+    unit: 1-5分(5=非常满意)
+    waves:
+      2018:
+        raw_var: q_sat18
+      2022:
+        raw_var: q_sat22
+        invert_scale: [1, 5]
+        transform_note: 2022波次问卷选项顺序反转(1=非常满意)，按6-x翻转还原
+
+  - target_var: consumption
+    label: 家庭年总消费支出
+    var_type: continuous
+    unit: 元
+    waves:
+      2018:
+        raw_var: fexp18
+      2022:
+        raw_var: fexp22
+        missing_codes: [-8, -9]
+        transform_note: 将-8(不适用/跳答)与-9(系统缺失/拒答)置空并保留审计标记列
+
+  - target_var: household_size
+    label: 家庭常住人口数
+    var_type: continuous
+    unit: 人
+    waves:
+      2018:
+        raw_var: hsize18
+      2022:
+        raw_var: hsize22

@@ -71,3 +71,22 @@
 - **可视化产物**：
   - `docs/screenshots/03_entity_match_demo.png`
 - **Git 状态**：已提交（`feat(entity): implement Chinese firm normalizer, alias graph, tiered matcher, and review loop`）并成功推送至 `origin main`。
+
+---
+
+### [2026-12-29] Phase 3 — 内核三 `survey_harmonizer`（微观调查数据跨期语义对齐与确定性异常探针引擎）
+- **目标**：补充 `pyyaml` 依赖，构建支持 `.csv`/`.dta`（原生提取 Stata 变量标签与值标签）的元数据与特殊缺失编码剖析器、基于 Pydantic v2 + YAML 的声明式跨期对齐引擎（严守 `dropped_rows == 0`），以及量级/单位突变、量表方向反转、KS 分布漂移、残余特殊缺失编码四大确定性跨期异常探针，接入 `chinaecon survey` CLI 并完成两期仿真 `.dta` 演示集、全量测试与高清彩色告警截图。
+- **关键变更**：
+  - 依赖同步：`pyproject.toml` 补充声明 `pyyaml>=6.0.1`（当前 `.venv` 已安装 `pyyaml 6.0.5`、`pandas 3.1.2`、`scipy 1.18.1`）；
+  - 核心引擎：`src/chinaecon_os/survey_harmonizer/{profiler.py,spec.py,harmonizer.py,probes.py,__init__.py}`，严格向后兼容已冻结 `SurveyVariableSpec` 与 `AuditReport`（`dropped_rows == 0`），置空特殊缺失码时保留 `<var>__raw_missing` 审计列；
+  - CLI 与演示集：更新 `src/chinaecon_os/cli.py`（新增 `survey status / profile / harmonize` 及 `--export-dta`），新增 `examples/survey_demo/{generate_demo_data.py,survey_2018.dta,survey_2022.dta,spec_raw_traps.yaml,spec_fixed.yaml}` 与 `tests/test_survey_harmonizer.py`；
+  - 文档同步：更新 `docs/ARCHITECTURE.md`、`docs/STATE.md` 与 `docs/HANDOFF.md`（含 Phase 4 `lineage_compiler` & `mcp_server` 接棒指引）。
+- **关键排错留痕**：
+  1. **pandas 3.1.2 `StataReader` 接口差异**：实测 `.venv` 中 `pandas 3.1.2` 的 `StataReader` 不再暴露直接 `.close()` 方法，且 `value_labels()` 的键为 `np.int32`。改用 `with pd.read_stata(path, iterator=True, convert_categoricals=False) as reader:` 上下文管理器一次读取，并通过 `_varlist` / `_lbllist` 精确绑定列级值标签并将键统一规范为字符串，彻底消除兼容风险。
+  2. **Rich 探针诊断表长文本截断优化**：首次视觉核验 `04_survey_probes_demo.png` 时发现诊断列默认 `overflow="ellipsis"` 导致部分长中文建议末尾出现 `...` 省略号；在 `cli.py` 中为诊断列补充 `overflow="fold"` 与 `show_lines=True` 并将截图列宽微调至 `136`，复验后所有异常诊断与 YAML 修复建议均 100% 完整展示。
+- **验证命令与结果**：
+  - `.venv\Scripts\python.exe -m pytest` → **20 passed in 7.09s**（覆盖 `.dta`/`.csv` 标签剖析与缺失扫描、三大陷阱 5 条 CRITICAL 告警精准命中、修复 YAML 后 0 告警且跨期均值恢复一致、`recode_map` 与缺列容错、`dropped_rows == 0` 与 CLI 端到端）
+  - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon survey harmonize --spec examples/survey_demo/spec_raw_traps.yaml --output tmp/survey_probes_demo_out" --output docs/screenshots/04_survey_probes_demo.png --title "ChinaEconOS survey_harmonizer — 跨期调查语义对齐与四大确定性异常探针" --width 136` → 生成 2x 真彩色高清 PNG（996,081 bytes）并经视觉核验
+- **可视化产物**：
+  - `docs/screenshots/04_survey_probes_demo.png`
+- **Git 状态**：已完成全部开发与验证，按用户要求等待确认后执行 Phase 3 `git add / commit / push`。

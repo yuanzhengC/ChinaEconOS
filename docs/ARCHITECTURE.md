@@ -68,13 +68,16 @@ flowchart LR
   - 公共入口：`normalize_firm_name`、`FirmAliasGraph`、`EntityMatcher`、`apply_review_decisions`。
 - **CLI 命名空间**：`chinaecon entity status | normalize | match`
 
-### 3.3 `survey_harmonizer` — 微观家户与企业追踪调查跨波次变量协调引擎
+### 3.3 `survey_harmonizer` — 微观调查数据跨期语义对齐与确定性异常探针引擎
 - **职责**：
-  - 以声明式规范（`SurveyVariableSpec`）管理 CFPS、CHFS、CHARLS、CGSS 等多波次问卷变量映射；
-  - 统一计量单位、价格平减基准及特殊缺失编码（拒答、不适用、不知道等），保留原始缺失原因编码而非静默转为 `NaN`；
-  - 生成跨波次样本流失与口径变动审计摘要。
+  - 多格式元数据剖析（`profiler.py`）：支持解析 `.csv` 与 Stata `.dta`（通过 `pd.read_stata(..., iterator=True, convert_categoricals=False)` 原生提取 `variable_labels` 与 `value_labels`），自动扫描中国微观调查（CFPS/CHFS/CGSS/CHARLS/农户调研）常见特殊缺失编码（`-9/-8/-7/-2/-1/77/88/98/99/999/9999`）并评估潜在污染风险；
+  - 声明式跨期对齐引擎（`spec.py` & `harmonizer.py`）：基于 Pydantic v2 + YAML 定义 `HarmonizationSpec`，支持逐波次原始变量映射、特殊缺失编码置空并保留 `<var>__raw_missing` 审计列、单位换算倍率 `scale_factor`、有序量表方向反转 `invert_scale` 与离散值重编码 `recode_map`，纵向拼接长面板并严格强制 `dropped_rows == 0`；
+  - 四大确定性跨期异常探针（`probes.py`）：在对齐后自动运行**量级/单位突变探针**（捕获 10x–10000x 口径突变）、**量表方向疑似反转探针**（偏度变号 + 高低端结构翻转 + 镜像 KS 收敛）、**跨期分布剧烈漂移探针**（`scipy.stats.ks_2samp`）与**残余特殊缺失编码探针**，输出 `INFO`/`WARN`/`CRITICAL` 分级告警与可执行 YAML 修复建议。
 - **核心输出契约（Frozen）**：`SurveyVariableSpec` + `AuditReport`。
-- **CLI 命名空间**：`chinaecon survey ...`
+- **Phase 3 向后兼容扩展契约（`chinaecon_os.survey_harmonizer`）**：
+  - `ContaminationRisk`、`SpecialMissingHit`、`VariableProfile`、`DatasetProfile`、`WaveFileConfig`、`WaveVariableMapping`、`VariableHarmonizationRule`、`HarmonizationSpec`、`ProbeSeverity`、`ProbeType`、`ProbeAlert`、`WaveSampleSummary`、`WaveVariableAudit`、`HarmonizationAudit`。
+  - 公共入口：`profile_survey_file`、`load_harmonization_spec`、`harmonize_survey`、`harmonize_from_yaml`、`run_cross_wave_probes`。
+- **CLI 命名空间**：`chinaecon survey status | profile | harmonize`
 
 ### 3.4 `lineage_compiler` — 数据血缘编译与可复现复制包编译器
 - **职责**：
