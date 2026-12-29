@@ -1,54 +1,55 @@
 # ChinaEconOS 上下文交接文档（HANDOFF）
 
 > **交接日期**：2026-12-29  
-> **交接阶段**：Phase 0 → Phase 1 准备就绪  
+> **交接阶段**：Phase 1 完成（待确认提交推送）→ Phase 2 准备就绪  
 > **规则提示**：下一次新对话启动时，请先通读本文件与 `docs/STATE.md`，再继续开展工作。
 
 ---
 
-## 1. 本阶段（Phase 0）已完成交付
+## 1. Phase 0 Git 推送记录
 
-1. **Python 工程骨架与核心底座**
-   - 创建 `pyproject.toml`（`requires-python = ">=3.11"`，支持 `uv` 与 `pip install -e ".[dev]"`，注册 `chinaecon` 命令入口）。
-   - 完成 `src/chinaecon_os/core/`（`config.py`、`db.py`、`models.py`），实现 DuckDB 连接封装、流式 SHA-256 指纹工具与通用 Pydantic v2 审计/领域契约。
-   - 预留四大核心引擎目录（`geo_lineage`、`entity_resolver`、`survey_harmonizer`、`lineage_compiler`）与 `mcp_server.py` 占位，未提前引入业务算法。
-   - 实现基于 `typer` + `rich` 的 `chinaecon` CLI（`--help`、`info` 及各引擎占位子命令）。
-
-2. **反重力原生规则与交接体系**
-   - 创建 `.agents/rules/project-protocol.md`，固化五项强制开发、审计与收尾规则。
-   - 创建 `.agents/workflows/handoff.md`，固化 `/handoff`（测试 → 截图 → 更新状态日志 → Git 提交推送）标准流程。
-
-3. **自动化截图与录屏工具**
-   - 创建 `scripts/capture_artifact.py`：
-     - `capture-cli`：运行 `chinaecon` 命令，使用 `rich` 捕获彩色 ANSI 输出并通过 Playwright Chromium 渲染为 2x 高清 PNG（原生兼容中文字体与终端边框）；
-     - `capture-html`：打开本地 HTML 文件截取全页高清 PNG，并支持平滑滚动演示视频录制（`.webm` / 安装 `ffmpeg` 时自动转码 `.mp4`）。
-
-4. **基础文档、`.gitignore` 与冒烟验证**
-   - 编写 `README.md`、`docs/ARCHITECTURE.md`、`docs/STATE.md`、`docs/HANDOFF.md`、`docs/dev_logs/AI_INTERACTION_LOG.md` 及 `.gitignore`。
-   - 建立 `.venv` 虚拟环境，安装核心及开发依赖（含 Playwright Chromium），运行 `tests/test_smoke.py` 全部通过并生成首张验证截图 `docs/screenshots/01_phase0_cli_help.png`。
+- Commit：`699fff1` (`chore: bootstrap ChinaEconOS phase 0 scaffold and automation tooling`)
+- 推送目标：`https://github.com/yuanzhengC/ChinaEconOS.git` (`6d88267..699fff1 main -> main`)，推送成功。
 
 ---
 
-## 2. 复现与验证命令
+## 2. 本阶段（Phase 1 · `geo_lineage`）已完成交付
+
+1. **中国历史行政区划种子库（`data/seeds/`）**
+   - `adcode_catalog.csv`：109 条含有效年份窗口与经纬度的省/市/县级标准区划目录（含同名对照样例，如陕西西安长安区 vs 河北石家庄长安区、原地级巢湖市 vs 县级巢湖市）。
+   - `adcode_transitions.csv`：70 条 1998–2021 年真实中国行政区划变迁规则，完整覆盖 `RENAME`(7)、`UPGRADE`(28)、`MERGE`(17)、`SPLIT`(9，对应 4 次真实拆分且同组权重和严格为 1.0) 与 `REASSIGN`(9)，并支持通过 `load_catalog_csv` / `load_transitions_csv` 一键叠加外部民政部完整历年国标码 CSV。
+
+2. **时序血缘有向图引擎（`src/chinaecon_os/geo_lineage/graph.py`）**
+   - `AdcodeLineageGraph` 实现严格时间单调的前向对齐与后向回溯（彻底规避同码更名/拆分环路，并准确区分吸收式合并与新设式合并）。
+   - 支持缺国标码脏地名解析、年份与省份上下文消歧；同名多义无法唯一确定时显式返回 `MatchStatus.AMBIGUOUS` 与候选列表，严禁静默猜测。
+
+3. **面板对齐与空间权重模块（`aligner.py` & `spatial.py`）**
+   - `align_panel` 支持 `split_policy="proportional" | "drop" | "flag"` 三种一拆多策略，生成逐行 Crosswalk 映射表与严格审计报告（`dropped_rows == 0`，所有未匹配记录与显式剔除的一拆多记录均入账）。
+   - `build_spatial_weight_matrix` 基于 Haversine 球面大圆距离支持 `inverse_distance` / `knn` / `band` 及行标准化（非孤立行和严格等于 1.0），支持标准 CSV 与 Stata（`.dta` 及 `spmat` 空格文本）导出。
+
+4. **CLI 接入、全量测试与演示截图**
+   - 在 `src/chinaecon_os/cli.py` 接入 `chinaecon geo status`、`chinaecon geo trace`（Rich Tree 彩色可视化）与 `chinaecon geo align`（含 SHA-256 指纹审计表）。
+   - `tests/test_geo_lineage.py` + `tests/test_smoke.py` 共 **11 项测试全部通过**（`11 passed in 5.08s`）。
+   - 生成高清演示截图 `docs/screenshots/02_geo_trace_demo.png`（追踪安徽巢湖市 2005→2020 拆分血缘路径）。
+
+---
+
+## 3. 复现与验证命令
 
 ```powershell
-# 1. 运行全量单元测试
+# 1. 运行全量测试
 .venv\Scripts\python.exe -m pytest
 
-# 2. 查看 CLI 帮助与系统状态
-.venv\Scripts\chinaecon.exe --help
-.venv\Scripts\chinaecon.exe info
+# 2. 终端演示巢湖市拆分时序血缘追踪
+.venv\Scripts\chinaecon.exe geo trace 巢湖市 --from-year 2005 --to-year 2020
 
-# 3. 复现 Phase 0 首张 CLI 高清截图
-.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon --help" --output docs/screenshots/01_phase0_cli_help.png
+# 3. 复现 Phase 1 演示截图
+.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon geo trace 巢湖市 --from-year 2005 --to-year 2020" --output docs/screenshots/02_geo_trace_demo.png --title "ChinaEconOS geo_lineage — 安徽巢湖市拆分时序血缘追踪" --width 112
 ```
 
 ---
 
-## 3. 已完成确认与下阶段（Phase 1）启动指引
+## 4. 待确认事项与下阶段（Phase 2）建议
 
-- **Phase 0 验收状态**：用户已验收通过，完成日志补充并执行首次 `git commit` 与 `git push origin main`。
-- **Phase 1 推荐切入点**：
-  1. 在 `data/seeds/` 准备最小可审计的 GB/T 2260 行政区划演化示例码表（覆盖无变化、更名、撤县设区、合并、拆分等典型场景）；
-  2. 在 `src/chinaecon_os/geo_lineage/` 实现确定性优先的行政区划跨年映射核心与 DuckDB 查询层；
-  3. 严格输出 `GeoMappingRecord` 与 `AuditReport`（禁止静默丢弃），补充全覆盖单元测试与 CLI 演示截图。
+- **当前待办**：等待用户验收 Phase 1 后执行 `git add`、`git commit` 与 `git push origin main`。
+- **Phase 2 推荐切入点**：启动内核二 `entity_resolver`（中国微观企业与经济实体跨库解析引擎：中文企业名清洗规范化、USCC/组织机构代码确定性优先匹配、可复核候选打分与歧义隔离表）。

@@ -48,11 +48,14 @@ flowchart LR
 
 ### 3.1 `geo_lineage` — 中国行政区划时空演化与面板映射引擎
 - **职责**：
-  - 维护基于民政部 GB/T 2260 历史年表的省/市/县/乡行政区划演化有向图；
-  - 处理更名、代码重编、撤县设区、撤县设市、合并与拆分事件；
-  - 将任意年份面板观测值映射至用户指定的基准口径年份，并为拆分情形提供显式权重重分配与审计记录。
+  - 维护基于民政部 GB/T 2260 历史年表的省/市/县/乡行政区划演化有向图（内置 `data/seeds/adcode_catalog.csv` 与 `adcode_transitions.csv` 70 条 1995–2025 真实变迁规则，并支持外部完整历年 CSV 一键叠加加载）；
+  - 处理 `RENAME`（更名）、`UPGRADE`（撤县设区/设市/撤地设市）、`MERGE`（多合一）、`SPLIT`（一拆多，同组权重严格守恒为 1.0）与 `REASSIGN`（跨地级市划转）五类核心变迁，支持前向对齐与后向回溯及脏地名消歧；
+  - 将任意年份面板观测值映射至用户指定的基准口径年份（支持 `split_policy="proportional" | "drop" | "flag"`），并基于 Haversine 球面大圆距离构建行标准化空间权重矩阵（支持 CSV 与 Stata `.dta` / `spmat` 导出）。
 - **核心输出契约（Frozen）**：`GeoMappingRecord` + `AuditReport`。
-- **CLI 命名空间**：`chinaecon geo ...`
+- **Phase 1 向后兼容扩展契约（`chinaecon_os.geo_lineage.models` & `spatial`）**：
+  - `ChangeType`、`SplitPolicy`、`CardinalityType`、`AdcodeCatalogEntry`、`AdcodeTransitionRule`、`TraceStep`、`TraceBranch`、`LineageTraceResult`、`SplitWarningRecord`、`PanelAlignmentAudit`、`SpatialWeightMethod`、`SpatialWeightMetadata`。
+  - 公共入口：`AdcodeLineageGraph`、`align_panel(...)`、`build_spatial_weight_matrix(...)`。
+- **CLI 命名空间**：`chinaecon geo status | trace | align`
 
 ### 3.2 `entity_resolver` — 中国经济微观实体统一解析与跨库对齐引擎
 - **职责**：

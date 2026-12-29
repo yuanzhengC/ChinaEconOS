@@ -34,4 +34,20 @@
   - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon --help" --output docs/screenshots/01_phase0_cli_help.png` → 生成 2x 真彩色高清 PNG（271,846 bytes）并经视觉核验无乱码与断行
 - **可视化产物**：
   - `docs/screenshots/01_phase0_cli_help.png`
-- **Git 状态**：已提交（`chore: bootstrap ChinaEconOS phase 0 scaffold and automation tooling`）并推送至 `origin main`。
+- **Git 状态**：已提交（`699fff1`：`chore: bootstrap ChinaEconOS phase 0 scaffold and automation tooling`）并成功推送至 `origin main`。
+
+---
+
+### [2026-12-29] Phase 1 — 内核一 `geo_lineage`（中国历史行政区划时序血缘图谱引擎）
+- **目标**：构建内置 40+ 条 1995–2025 真实历史行政区划变迁种子库、时序血缘有向图引擎（前后向追踪+脏地名消歧）、面板对齐与空间权重矩阵模块，接入 `chinaecon geo` CLI 并完成全覆盖单元测试与演示截图。
+- **关键变更**：
+  - 种子数据：`data/seeds/adcode_catalog.csv`（109 条目录）与 `data/seeds/adcode_transitions.csv`（70 条 1998–2021 真实变迁，完整覆盖 `RENAME`、`UPGRADE`、`MERGE`、`SPLIT`、`REASSIGN` 五类）；
+  - 核心引擎：`src/chinaecon_os/geo_lineage/{models.py,graph.py,aligner.py,spatial.py,__init__.py}`，严格兼容冻结契约 `GeoMappingRecord` 与 `AuditReport`，通过时间单调推进避免同码更名/拆分环路，支持吸收式合并与新设式合并后向回溯，内置 Haversine 空间权重与 CSV/Stata（`.dta` & `spmat`）导出；
+  - CLI 与架构文档：更新 `src/chinaecon_os/cli.py`（新增 `geo trace` Rich Tree 与 `geo align` 审计命令）与 `docs/ARCHITECTURE.md`；
+  - 单元测试：新增 `tests/test_geo_lineage.py`（7 大测试套件覆盖全部核心场景）。
+- **验证命令与结果**：
+  - `.venv\Scripts\python.exe -m pytest` → **11 passed in 5.08s**
+  - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon geo trace 巢湖市 --from-year 2005 --to-year 2020" --output docs/screenshots/02_geo_trace_demo.png --title "ChinaEconOS geo_lineage — 安徽巢湖市拆分时序血缘追踪" --width 112` → 生成 2x 真彩色高清 PNG（400,390 bytes）并经视觉核验
+- **可视化产物**：
+  - `docs/screenshots/02_geo_trace_demo.png`
+- **Git 状态**：已提交（`feat(geo): implement temporal adcode lineage graph, panel aligner, and spatial weights`）并推送至 `origin main`。
