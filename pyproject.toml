@@ -42,6 +42,7 @@ dev = [
 
 [project.scripts]
 chinaecon = "chinaecon_os.cli:app"
+chinaecon-mcp = "chinaecon_os.mcp_server:main"
 
 [project.urls]
 Homepage = "https://github.com/yuanzhengC/ChinaEconOS"

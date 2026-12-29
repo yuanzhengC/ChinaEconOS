@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 import typer
+import yaml
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -39,6 +40,11 @@ from chinaecon_os.lineage_compiler import (
     LineageLedger,
     default_ledger_db_path,
     export_replication_bundle,
+)
+from chinaecon_os.mcp_server import (
+    MCP_TOOL_CATALOG,
+    create_mcp_server,
+    main as run_mcp_server_main,
 )
 from chinaecon_os.survey_harmonizer import (
     ContaminationRisk,
@@ -89,11 +95,17 @@ lineage_app = typer.Typer(
     rich_markup_mode="rich",
     no_args_is_help=True,
 )
+mcp_app = typer.Typer(
+    help="[bold]mcp_server[/bold] — AI Agent 原生接入层（FastMCP 8 工具 · Domain Skills · Slash Workflows）",
+    rich_markup_mode="rich",
+    no_args_is_help=True,
+)
 
 app.add_typer(geo_app, name="geo")
 app.add_typer(entity_app, name="entity")
 app.add_typer(survey_app, name="survey")
 app.add_typer(lineage_app, name="lineage")
+app.add_typer(mcp_app, name="mcp")
 
 
 def _print_placeholder(engine_name: str, summary: str) -> None:
@@ -158,7 +170,11 @@ def info() -> None:
         "Ready (MVP)",
         "DuckDB 不可变血缘账本、Stata(.do)/Python(.py) 透明代码编译与离线 HTML 审计报告",
     )
-    table.add_row("mcp_server", "Placeholder", "FastMCP 工具服务入口（最小健康检查占位）")
+    table.add_row(
+        "mcp_server",
+        "Ready (FastMCP)",
+        f"已注册 {len(MCP_TOOL_CATALOG)} 个防上下文爆炸原子工具，支持 Antigravity / Claude Code stdio 接入",
+    )
 
     console.print(table)
     console.print(
@@ -172,10 +188,129 @@ def info() -> None:
     )
 
 
-@app.command("mcp")
+def _parse_markdown_frontmatter(md_path: Path) -> dict[str, str]:
+    """解析 Markdown 文件顶部的 YAML Frontmatter（提取 name / description）。"""
+    text = md_path.read_text(encoding="utf-8")
+    if not text.startswith("---"):
+        return {}
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}
+    try:
+        parsed = yaml.safe_load(parts[1]) or {}
+        if isinstance(parsed, dict):
+            return {str(k): str(v) for k, v in parsed.items() if v is not None}
+    except Exception:
+        return {}
+    return {}
+
+
+@mcp_app.command("status")
 def mcp_status() -> None:
-    """查看 MCP Server 占位模块状态。"""
-    _print_placeholder("mcp_server", "通过 FastMCP 暴露 ChinaEconOS 四大引擎能力给 AI Agent。")
+    """用 Rich 表格展示已注册的 8 个 FastMCP 工具清单及本地 Skills / Workflows 资产总览。"""
+    settings = get_settings()
+    project_root = settings.project_root
+    assert project_root is not None
+
+    # 动态实例化 FastMCP 并核验工具注册状态
+    server = create_mcp_server()
+    mcp_config_path = project_root / ".agents" / "mcp_config.json"
+    mcp_exe_path = project_root / ".venv" / "Scripts" / "chinaecon-mcp.exe"
+    skills_root = project_root / ".agents" / "skills"
+    workflows_root = project_root / ".agents" / "workflows"
+
+    skill_files = sorted(skills_root.glob("*/SKILL.md")) if skills_root.exists() else []
+    workflow_files = sorted(workflows_root.glob("*.md")) if workflows_root.exists() else []
+
+    header_lines = [
+        f"服务名称: [bold cyan]{server.name}[/bold cyan] v{__version__}   "
+        f"传输协议: [bold green]stdio (FastMCP)[/bold green]   "
+        f"防上下文爆炸策略: [bold green]Top-K 摘要 + 磁盘落盘[/bold green]",
+        f"可执行入口: [cyan]{mcp_exe_path.name}[/cyan] "
+        f"({'[bold green]已安装[/bold green]' if mcp_exe_path.exists() else '[bold yellow]未生成[/bold yellow]'})   "
+        f"MCP 配置: [cyan].agents/mcp_config.json[/cyan] "
+        f"({'[bold green]已就绪[/bold green]' if mcp_config_path.exists() else '[bold yellow]缺失[/bold yellow]'})",
+        f"AI 原生资产汇总: [bold cyan]{len(MCP_TOOL_CATALOG)}[/bold cyan] 个 MCP 工具 · "
+        f"[bold magenta]{len(skill_files)}[/bold magenta] 个经管领域 Skills · "
+        f"[bold yellow]{len(workflow_files)}[/bold yellow] 个 Slash Workflows",
+    ]
+    console.print(
+        Panel.fit(
+            "\n".join(header_lines),
+            title="ChinaEconOS · AI 原生接入层（FastMCP + Skills + Workflows）",
+            border_style="cyan",
+        )
+    )
+
+    # 1. 已注册的 8 个 MCP 工具总览表
+    tools_table = Table(
+        title=f"已注册 FastMCP 原子工具清单（共 {len(MCP_TOOL_CATALOG)} 个）",
+        show_header=True,
+        show_lines=True,
+        header_style="bold cyan",
+    )
+    tools_table.add_column("#", justify="right", style="dim", no_wrap=True)
+    tools_table.add_column("MCP 工具名称", style="bold green", no_wrap=True)
+    tools_table.add_column("所属引擎", style="bold magenta", no_wrap=True)
+    tools_table.add_column("关键参数与核心能力", style="white", overflow="fold")
+
+    for idx, desc in enumerate(MCP_TOOL_CATALOG, start=1):
+        tools_table.add_row(
+            str(idx),
+            desc.name,
+            desc.engine,
+            f"{desc.summary}\n[dim]签名: {desc.name}{desc.signature}[/dim]",
+        )
+    console.print(tools_table)
+
+    # 2. 本地 .agents/skills/ 经管领域 Skills 资产表
+    skills_table = Table(
+        title=f"本地经管领域 Skills 资产（.agents/skills/ · 共 {len(skill_files)} 个）",
+        show_header=True,
+        show_lines=True,
+        header_style="bold magenta",
+    )
+    skills_table.add_column("Skill 名称", style="bold cyan", no_wrap=True)
+    skills_table.add_column("文件路径", style="dim", no_wrap=True)
+    skills_table.add_column("适用场景与领域职责", style="white", overflow="fold")
+
+    if skill_files:
+        for sf in skill_files:
+            fm = _parse_markdown_frontmatter(sf)
+            skill_name = fm.get("name") or sf.parent.name
+            skill_desc = fm.get("description") or "（未声明 description）"
+            rel_path = sf.relative_to(project_root).as_posix()
+            skills_table.add_row(skill_name, rel_path, skill_desc)
+    else:
+        skills_table.add_row("[dim]暂无[/dim]", ".agents/skills/", "[dim]尚未创建领域 Skill[/dim]")
+    console.print(skills_table)
+
+    # 3. 本地 .agents/workflows/ Slash Workflows 资产表
+    wf_table = Table(
+        title=f"本地 Slash Workflows 资产（.agents/workflows/ · 共 {len(workflow_files)} 个）",
+        show_header=True,
+        show_lines=True,
+        header_style="bold yellow",
+    )
+    wf_table.add_column("Slash 命令", style="bold yellow", no_wrap=True)
+    wf_table.add_column("文件路径", style="dim", no_wrap=True)
+    wf_table.add_column("工作流说明", style="white", overflow="fold")
+
+    if workflow_files:
+        for wf in workflow_files:
+            fm = _parse_markdown_frontmatter(wf)
+            wf_desc = fm.get("description") or "（未声明 description）"
+            rel_path = wf.relative_to(project_root).as_posix()
+            wf_table.add_row(f"/{wf.stem}", rel_path, wf_desc)
+    else:
+        wf_table.add_row("[dim]暂无[/dim]", ".agents/workflows/", "[dim]尚未创建工作流[/dim]")
+    console.print(wf_table)
+
+
+@mcp_app.command("serve")
+def mcp_serve() -> None:
+    """启动 ChinaEconOS 本地 stdio FastMCP 服务器（等价于 chinaecon-mcp）。"""
+    run_mcp_server_main()
 
 
 @geo_app.command("status")

@@ -110,4 +110,25 @@
   - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-html tmp/lineage_demo_bundle/replication_package/audit_report.html --output docs/screenshots/05_html_audit_report.png --viewport-width 1320 --scale 2.0` → 生成 2x 全页高清 PNG（2,552,435 bytes）并经视觉核验无乱码与溢出。
 - **可视化产物**：
   - `docs/screenshots/05_html_audit_report.png`
-- **Git 状态**：已完成全部开发与验证，按用户要求等待确认后执行 Phase 4 `git add / commit / push`。
+- **Git 状态**：已提交（`fd30f71`：`feat(lineage): implement immutable DuckDB ledger, Stata/Python compiler, and offline HTML audit report`）并成功推送至 `origin main`。
+
+---
+
+### [2026-12-29] Phase 5 — AI 原生接入层（自研 `FastMCP` 8 工具服务器 + 3 个经管领域 Skills + 2 个 Slash Workflows）
+- **目标**：将占位 MCP 升级为生产级 `FastMCP`（stdio）工具服务器，封装 8 个原子化、防上下文爆炸的经管数据治理工具；注册 `chinaecon-mcp` 可执行入口与 `chinaecon mcp status` CLI；编写 3 个高专业度经管领域 Skills、2 个实用 Slash Workflows、`.agents/mcp_config.json` 与 `docs/MCP_SETUP.md`，完成全覆盖测试与资产总览截图核验。
+- **关键变更**：
+  - **FastMCP Server (`src/chinaecon_os/mcp_server.py`)**：保留冻结入口 `create_mcp_server() -> FastMCP`，新增 8 个生产工具（`trace_adcode_lineage`、`align_regional_panel`、`build_spatial_weights`、`match_chinese_firms`、`profile_micro_survey`、`harmonize_micro_survey`、`inspect_lineage_runs`、`compile_reproducible_package`），内置 `MCPErrorResponse` 优雅报错与防上下文爆炸上限（预览行 `<=5`、空间边 `<=5`、宽表变量画像 `<=50` 且高风险优先、告警 `<=20`）；
+  - **入口注册与配置**：在 `pyproject.toml` 注册 `chinaecon-mcp = "chinaecon_os.mcp_server:main"` 并重新可编辑安装生成 `.venv\Scripts\chinaecon-mcp.exe`；新增 `.agents/mcp_config.json` 与 `docs/MCP_SETUP.md`（覆盖 Antigravity 与 Claude Code 一键接入）；
+  - **CLI 升级 (`src/chinaecon_os/cli.py`)**：将 `mcp` 升级为子命令组，新增 `chinaecon mcp status`（Rich 三表美观展示 8 个 MCP 工具、本地 `.agents/skills/` 与 `.agents/workflows/` 资产总览）及 `chinaecon mcp serve`；
+  - **领域 Skills 与 Slash Workflows**：新增 `.agents/skills/{china-panel-aligner,chinese-firm-matcher,micro-survey-auditor}/SKILL.md` 及 `.agents/workflows/{audit-dataset.md,generate-replication-pkg.md}`；
+  - **测试与文档同步**：新增 `tests/test_mcp_server.py`，更新 `docs/ARCHITECTURE.md`、`docs/STATE.md` 与 `docs/HANDOFF.md`（含 Phase 6 大案例演示、录屏与作业三大部分打包指引）。
+- **关键排错留痕**：
+  1. **`pip install -e . --no-deps --no-build-isolation` 找不到 `hatchling`**：项目 `.venv` 未预装构建后端 `hatchling`，改为标准构建隔离安装 `.venv\Scripts\pip.exe install -e . --no-deps` 后成功生成 `.venv\Scripts\chinaecon-mcp.exe`，并经真实子进程 stdio JSON-RPC `initialize` 握手返回 `{'name': 'ChinaEconOS', 'version': '4.2.12'}`；
+  2. **`profile_micro_survey` 契约字段名对齐**：首轮 `pytest` 中 `test_all_eight_mcp_tools_end_to_end_and_anti_context_explosion` 捕获到 `VariableProfile` 与 `SpecialMissingHit` 的属性名差异（实际字段为 `unique_count` 与 `semantic_hint`，而非 `n_unique` 与 `meaning`）；核对 `survey_harmonizer/profiler.py` 后立即修正并补充返回 `contamination_note` 与 `value_label`，复测 26/26 全绿。
+- **验证命令与结果**：
+  - `.venv\Scripts\python.exe -m pytest` → **26 passed in 12.39s**（验证 FastMCP 8 工具注册与 Schema 完整性、8 工具端到端串联真实数据与 DuckDB 账本、60 行面板/12×12 空间矩阵/65 列宽表防上下文爆炸截断、8 项异常优雅报错、Skills/Workflows/JSON 配置与 CLI 状态校验）
+  - `.venv\Scripts\chinaecon-mcp.exe` stdio JSON-RPC `initialize` 握手 → `STDIO MCP HANDSHAKE OK: {'name': 'ChinaEconOS', 'version': '4.2.12'}`
+  - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon mcp status" --output docs/screenshots/06_mcp_skills_overview.png --title "ChinaEconOS AI 原生接入层 — FastMCP (8 Tools) · Domain Skills · Slash Workflows" --width 138` → 生成 2x 真彩色高清 PNG（1,186,542 bytes）并经视觉核验无截断、无乱码
+- **可视化产物**：
+  - `docs/screenshots/06_mcp_skills_overview.png`
+- **Git 状态**：已完成全部开发与验证，按用户要求等待确认后执行 Phase 5 `git add / commit / push`。

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "chinaecon-os": {
+      "command": "${workspaceFolder}/.venv/Scripts/chinaecon-mcp.exe",
+      "args": [],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "CHINAECON_STRICT_AUDIT_MODE": "true"
+      }
+    }
+  }
+}

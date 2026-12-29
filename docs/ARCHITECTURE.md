@@ -30,16 +30,19 @@ flowchart LR
         L["lineage_compiler"]
     end
 
-    subgraph L3["交互与集成层"]
+    subgraph L3["交互与 AI 原生集成层"]
         CLI["cli.py (chinaecon)"]
-        MCP["mcp_server.py (FastMCP)"]
+        MCP["mcp_server.py (FastMCP · 8 Tools)"]
+        AG[".agents/ (3 Domain Skills · 3 Slash Workflows)"]
     end
 
     L1 --> L2
     G --> L
     E --> L
     S --> L
-    L2 --> L3
+    L2 --> CLI
+    L2 --> MCP
+    MCP --> AG
 ```
 
 ---
@@ -90,11 +93,21 @@ flowchart LR
   - 公共入口：`LineageLedger`、`compile_replication_scripts`、`generate_html_audit_report`、`export_replication_bundle`。
 - **CLI 命名空间**：`chinaecon lineage status | history | export`
 
-### 3.5 `mcp_server` — AI Agent 标准工具服务层（FastMCP）
+### 3.5 `mcp_server` — AI 原生接入层（FastMCP Server + Domain Skills + Slash Workflows）
 - **职责**：
-  - 通过 `fastmcp` 将四大引擎的只读查询、诊断审计与标准化管线能力封装为 MCP Tools / Resources；
-  - 所有 MCP 工具返回均应基于 Pydantic 数据契约序列化，保证 Agent 调用的可解释性与可验证性。
-- **入口函数（Frozen）**：`chinaecon_os.mcp_server.create_mcp_server() -> FastMCP`。
+  - 基于 `FastMCP`（stdio 协议）暴露 **8 个原子化、防上下文爆炸** 的生产级工具，覆盖全部四大引擎，控制台入口 `chinaecon-mcp = "chinaecon_os.mcp_server:main"`：
+    1. `trace_adcode_lineage(region, from_year, to_year, province=None)` — 前后向行政区划血缘路径查询与同名消歧；
+    2. `align_regional_panel(input_csv, region_col, year_col, target_year, value_cols, output_csv, split_policy="proportional", ledger_db=None, province_col=None)` — 跨期面板区划对齐、Crosswalk 导出与可选 DuckDB 血缘入账；
+    3. `build_spatial_weights(coords_csv, output_csv, method="inverse_distance", row_standardize=True, ...)` — Haversine 行标准化空间权重矩阵构建与 CSV / Stata（`.dta` & `_spmat.txt`）导出；
+    4. `match_chinese_firms(left_csv, right_csv, left_col, right_col, output_dir, ledger_db=None, ...)` — 中文企业三阶实体消歧、总分公司硬隔离与灰区 `review_queue.csv` 导出；
+    5. `profile_micro_survey(file_path)` — `.dta` / `.csv` 微观问卷变量标签、值标签与特殊缺失编码污染扫描（高风险优先、单次上限 50 列防上下文爆炸）；
+    6. `harmonize_micro_survey(spec_yaml_path, output_dir, ledger_db=None)` — YAML 声明式跨期对齐、四大确定性异常探针诊断与 `ready_for_modeling` 零严重告警门禁；
+    7. `inspect_lineage_runs(ledger_db, limit=10)` — DuckDB 不可变血缘账本历史运行记录检索；
+    8. `compile_reproducible_package(ledger_db, run_id, output_dir)` — 一键编译导出 Stata `.do`、纯 Pandas `.py`、离线 `audit_report.html` 与 `reproducibility_manifest.json`；
+  - **防上下文爆炸与优雅报错契约**：所有大表/矩阵一律落盘，工具仅返回紧凑 JSON 摘要、审计统计（`dropped_rows == 0`）、Top-K 样例、SHA-256 指纹与结构化 `MCPErrorResponse`；
+  - **AI 领域资产生态**：配套 `.agents/mcp_config.json`、`docs/MCP_SETUP.md`、3 个高专业度经管领域 Skills（`china-panel-aligner`、`chinese-firm-matcher`、`micro-survey-auditor`）及 Slash Workflows（`/audit-dataset`、`/generate-replication-pkg`、`/handoff`）。
+- **入口函数（Frozen）**：`chinaecon_os.mcp_server.create_mcp_server() -> FastMCP`（并新增 `main()` 供 `chinaecon-mcp` 调用）。
+- **CLI 命名空间**：`chinaecon mcp status | serve`
 
 ---
 
