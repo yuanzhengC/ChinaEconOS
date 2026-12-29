@@ -19,6 +19,11 @@ from rich.tree import Tree
 from chinaecon_os import __version__
 from chinaecon_os.core.config import get_settings
 from chinaecon_os.core.db import compute_file_sha256
+from chinaecon_os.entity_resolver import (
+    EntityMatcher,
+    FirmAliasGraph,
+    normalize_firm_name,
+)
 from chinaecon_os.geo_lineage import (
     AdcodeLineageGraph,
     CardinalityType,
@@ -55,7 +60,7 @@ geo_app = typer.Typer(
     no_args_is_help=True,
 )
 entity_app = typer.Typer(
-    help="[bold]entity_resolver[/bold] — 中国经济微观实体统一解析与跨库对齐引擎（预留）",
+    help="[bold]entity_resolver[/bold] — 中文企业与机构多源实体消歧与三级置信度仲裁引擎",
     rich_markup_mode="rich",
     no_args_is_help=True,
 )
@@ -106,6 +111,7 @@ def info() -> None:
     """查看 ChinaEconOS 版本、工作区配置与四大引擎就绪状态。"""
     settings = get_settings()
     geo_graph = AdcodeLineageGraph.from_seeds()
+    alias_graph = FirmAliasGraph.from_seeds()
 
     table = Table(
         title=f"ChinaEconOS v{__version__} 系统状态总览",
@@ -122,7 +128,11 @@ def info() -> None:
         "Ready (MVP)",
         f"内置 {geo_graph.catalog_count} 条目录与 {geo_graph.transition_count} 条历年变迁规则，支持追踪/对齐/空间权重",
     )
-    table.add_row("entity_resolver", "Placeholder", "微观企业与经济实体跨库解析引擎（Phase 2 规划）")
+    table.add_row(
+        "entity_resolver",
+        "Ready (MVP)",
+        f"内置 {alias_graph.canonical_entity_count} 家企业 {alias_graph.record_count} 条曾用名/USCC 别名，支持三级仲裁与分支隔离",
+    )
     table.add_row("survey_harmonizer", "Placeholder", "微观追踪调查跨波次协调引擎（Phase 3 规划）")
     table.add_row("lineage_compiler", "Placeholder", "数据血缘图谱与审稿级复现包编译器（Phase 4 规划）")
     table.add_row("mcp_server", "Placeholder", "FastMCP 工具服务入口（最小健康检查占位）")
@@ -365,8 +375,193 @@ def geo_align(
 
 @entity_app.command("status")
 def entity_status() -> None:
-    """查看 entity_resolver 引擎状态。"""
-    _print_placeholder("entity_resolver", "工商/上市/工企/海关/专利等微观主体确定性优先匹配。")
+    """查看 entity_resolver 引擎与内置企业别名种子库统计信息。"""
+    alias_graph = FirmAliasGraph.from_seeds()
+    console.print(
+        Panel.fit(
+            f"已加载标准企业实体数: [bold cyan]{alias_graph.canonical_entity_count}[/bold cyan]\n"
+            f"已加载曾用名/简称/USCC 别名记录: [bold cyan]{alias_graph.record_count}[/bold cyan]\n"
+            "核心特性: 确定性结构拆解 · 总分公司硬隔离 · 跨省同名惩罚 · Tier 3 灰区复核闭环",
+            title="entity_resolver · 引擎就绪",
+            border_style="green",
+        )
+    )
+
+
+@entity_app.command("normalize")
+def entity_normalize(
+    name: str = typer.Argument(..., help="待归一化与结构化拆解的中文企业/机构名称。"),
+    extra_aliases: Path | None = typer.Option(None, "--extra-aliases", help="可选外部扩展企业别名 CSV。"),
+) -> None:
+    """使用 Rich 表格展示中文企业名称确定性归一化与结构化拆解结果。"""
+    parsed = normalize_firm_name(name)
+    alias_graph = FirmAliasGraph.from_seeds()
+    if extra_aliases is not None:
+        alias_graph.load_aliases_csv(extra_aliases)
+    alias_hit = alias_graph.resolve_canonical(parsed)
+
+    table = Table(
+        title="ChinaEconOS · 中文企业名称结构化拆解",
+        show_header=True,
+        header_style="bold cyan",
+    )
+    table.add_column("解析字段", style="bold white", no_wrap=True)
+    table.add_column("解析结果", style="green")
+
+    table.add_row("原始名称 (raw_name)", parsed.raw_name)
+    table.add_row("标准归一化名 (normalized_name)", f"[bold cyan]{parsed.normalized_name}[/bold cyan]")
+    table.add_row(
+        "行政区划前缀 (province_city / code)",
+        f"{parsed.province_city or '—'} ({parsed.province_code or '—'})",
+    )
+    table.add_row("核心字号 (brand_core)", f"[bold yellow]{parsed.brand_core or '—'}[/bold yellow]")
+    table.add_row("行业描述 (industry_desc)", parsed.industry_desc or "—")
+    table.add_row("法定组织形式 (org_suffix)", parsed.org_suffix or "—")
+    branch_str = (
+        f"[bold magenta]True ({parsed.branch_label})[/bold magenta]"
+        if parsed.is_branch
+        else "[dim]False[/dim]"
+    )
+    table.add_row("是否分支机构 (is_branch)", branch_str)
+    if parsed.parent_normalized_name:
+        table.add_row("母公司诊断名 (严禁自动合并)", f"[yellow]{parsed.parent_normalized_name}[/yellow]")
+    if alias_hit is not None:
+        table.add_row(
+            "谱系图锚定 (canonical_name / USCC)",
+            f"[bold green]{alias_hit.canonical_name}[/bold green] ({alias_hit.uscc or '—'})",
+        )
+    else:
+        table.add_row("谱系图锚定", "[dim]未在内置曾用名谱系中命中[/dim]")
+
+    console.print(table)
+
+
+@entity_app.command("match")
+def entity_match(
+    left_csv: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="左表（待匹配来源数据）CSV 路径。",
+    ),
+    right_csv: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=True,
+        dir_okay=False,
+        readable=True,
+        help="右表（标准参考企业库）CSV 路径。",
+    ),
+    left_col: str = typer.Option(..., "--left-col", help="左表企业名称列名。"),
+    right_col: str = typer.Option(..., "--right-col", help="右表企业名称列名。"),
+    output: Path = typer.Option(..., "--output", "-o", help="输出目录路径（写入 matches.csv / review_queue.csv / audit_report.json）。"),
+    left_id_col: str | None = typer.Option(None, "--left-id-col", help="可选左表主键列名。"),
+    right_id_col: str | None = typer.Option(None, "--right-id-col", help="可选右表主键列名。"),
+    left_uscc_col: str | None = typer.Option(None, "--left-uscc-col", help="可选左表 USCC 列名。"),
+    right_uscc_col: str | None = typer.Option(None, "--right-uscc-col", help="可选右表 USCC 列名。"),
+    high_threshold: float = typer.Option(0.82, "--high-threshold", min=0.5, max=1.0, help="Tier 2 高置信自动匹配阈值。"),
+    low_threshold: float = typer.Option(0.58, "--low-threshold", min=0.1, max=0.95, help="Tier 3 灰区复核下限阈值。"),
+    extra_aliases: Path | None = typer.Option(None, "--extra-aliases", help="可选外部扩展企业别名 CSV。"),
+) -> None:
+    """执行多源企业实体消歧，输出匹配明细、灰区 review_queue.csv 与严格审计摘要。"""
+    left_sha = compute_file_sha256(left_csv)
+    right_sha = compute_file_sha256(right_csv)
+
+    left_df = pd.read_csv(left_csv, dtype=str)
+    right_df = pd.read_csv(right_csv, dtype=str)
+
+    alias_graph = FirmAliasGraph.from_seeds()
+    if extra_aliases is not None:
+        alias_graph.load_aliases_csv(extra_aliases)
+
+    matcher = EntityMatcher(
+        alias_graph=alias_graph,
+        high_threshold=high_threshold,
+        low_threshold=low_threshold,
+    )
+    result = matcher.match_dataframes(
+        left_df=left_df,
+        right_df=right_df,
+        left_col=left_col,
+        right_col=right_col,
+        left_id_col=left_id_col,
+        right_id_col=right_id_col,
+        left_uscc_col=left_uscc_col,
+        right_uscc_col=right_uscc_col,
+    )
+
+    out_dir = output.expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    matches_path = out_dir / "matches.csv"
+    review_path = out_dir / "review_queue.csv"
+    audit_path = out_dir / "audit_report.json"
+
+    result.matches_df.to_csv(matches_path, index=False, encoding="utf-8-sig")
+    result.review_queue_df.to_csv(review_path, index=False, encoding="utf-8-sig")
+    audit_path.write_text(result.audit.model_dump_json(indent=2), encoding="utf-8")
+
+    # 1. 逐条匹配明细预览表
+    detail_table = Table(
+        title="ChinaEconOS · 多源企业实体消歧结果明细",
+        show_header=True,
+        header_style="bold cyan",
+    )
+    detail_table.add_column("左表企业名", style="white")
+    detail_table.add_column("命中右表企业名", style="bold white")
+    detail_table.add_column("仲裁层级", no_wrap=True)
+    detail_table.add_column("置信度", justify="right", no_wrap=True)
+    detail_table.add_column("诊断 / 冲突说明", style="dim")
+
+    tier_styles = {
+        "tier1_uscc": "bold green",
+        "tier1_exact": "bold green",
+        "tier1_alias": "bold cyan",
+        "tier2_probabilistic": "bold blue",
+        "tier3_review": "bold yellow",
+        "branch_isolated": "bold magenta",
+        "unmatched": "bold red",
+    }
+
+    for _, row in result.matches_df.head(12).iterrows():
+        tier_val = str(row["match_tier"])
+        style = tier_styles.get(tier_val, "white")
+        right_display = "—" if pd.isna(row["right_name"]) or not row["right_name"] else str(row["right_name"])
+        reason_display = str(row["conflict_reason"]) if pd.notna(row["conflict_reason"]) else ""
+        detail_table.add_row(
+            str(row["left_name"]),
+            right_display,
+            f"[{style}]{tier_val}[/{style}]",
+            f"{float(row['confidence']):.2f}",
+            reason_display or "确定性命中",
+        )
+    console.print(detail_table)
+
+    # 2. 严格审计汇总表
+    audit = result.audit
+    summary_table = Table(
+        title="entity_resolver · 严格审计汇总（dropped_rows == 0）",
+        show_header=True,
+        header_style="bold green",
+    )
+    summary_table.add_column("审计指标", style="bold white")
+    summary_table.add_column("统计值 / SHA-256", style="cyan")
+
+    summary_table.add_row("左表待匹配总记录 / 右表参考库", f"{audit.total_left_records} / {audit.total_right_records}")
+    summary_table.add_row("Tier 1 确定性精确匹配（USCC/全称/曾用名）", f"[bold green]{audit.tier1_exact_count}[/bold green]")
+    summary_table.add_row("Tier 2 高置信混合打分自动匹配", f"[bold blue]{audit.tier2_high_conf_count}[/bold blue]")
+    summary_table.add_row("Tier 3 灰区待复核（已写入 review_queue.csv）", f"[bold yellow]{audit.tier3_review_count}[/bold yellow]")
+    summary_table.add_row("分支机构硬隔离预警 / 跨省同名惩罚", f"[bold magenta]{audit.branch_isolation_count}[/bold magenta] / [yellow]{audit.cross_province_penalty_count}[/yellow]")
+    summary_table.add_row("未匹配记录数（完整保留）", str(audit.unmatched_count))
+    summary_table.add_row("静默丢弃行数 (dropped_rows)", f"[bold green]{audit.audit_report.dropped_rows}[/bold green]")
+    summary_table.add_row("左/右输入文件 SHA-256", f"{left_sha[:12]}... / {right_sha[:12]}...")
+
+    console.print(summary_table)
+    console.print(
+        f"[bold green]已输出至目录:[/bold green] {out_dir} "
+        f"([cyan]matches.csv[/cyan] · [yellow]review_queue.csv[/yellow] · [cyan]audit_report.json[/cyan])"
+    )
 
 
 @survey_app.command("status")

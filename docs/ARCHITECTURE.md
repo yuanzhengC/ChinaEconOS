@@ -59,11 +59,14 @@ flowchart LR
 
 ### 3.2 `entity_resolver` — 中国经济微观实体统一解析与跨库对齐引擎
 - **职责**：
-  - 统一清洗与规范化中文企业名、统一社会信用代码（USCC）、组织机构代码、证券代码及法定代表人/地址辅助特征；
-  - 实现“确定性主键 → 标准化名称+区域 → 可复核相似度”的分层匹配管线；
-  - 将多候选歧义记录与未匹配记录显式隔离并生成复核证据表。
+  - 确定性清洗与结构化拆解中文企业名（全角转半角、异体括号统一、`province_city`、`brand_core`、`industry_desc`、`org_suffix`、`is_branch` + `branch_label`），并维护 `data/seeds/firm_aliases.csv`（51 条覆盖 35 家代表性中国企业曾用名/简称/USCC 种子记录，支持一键叠加外部大型别名 CSV）；
+  - 实现“Tier 1（USCC/归一化全称/曾用名谱系）→ Tier 2（字符 N-gram TF-IDF + 核心字号编辑距离 + 冲突惩罚）→ Tier 3（`review_queue.csv` 灰区复核队列与 `apply_review_decisions` 仲裁闭环）”三阶匹配管线；
+  - 硬隔离“总公司 vs 分公司”及跨分支机构，对“跨省同名无关联企业”施加显式惩罚，严禁静默丢弃（`dropped_rows == 0`）。
 - **核心输出契约（Frozen）**：`EntityMatchCandidate` + `AuditReport`。
-- **CLI 命名空间**：`chinaecon entity ...`
+- **Phase 2 向后兼容扩展契约（`chinaecon_os.entity_resolver.models`）**：
+  - `MatchTier`、`NormalizedFirmName`、`FirmAliasRecord`、`ReviewQueueItem`、`EntityMatchAudit`。
+  - 公共入口：`normalize_firm_name`、`FirmAliasGraph`、`EntityMatcher`、`apply_review_decisions`。
+- **CLI 命名空间**：`chinaecon entity status | normalize | match`
 
 ### 3.3 `survey_harmonizer` — 微观家户与企业追踪调查跨波次变量协调引擎
 - **职责**：

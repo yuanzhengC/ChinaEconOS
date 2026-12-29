@@ -50,4 +50,24 @@
   - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon geo trace 巢湖市 --from-year 2005 --to-year 2020" --output docs/screenshots/02_geo_trace_demo.png --title "ChinaEconOS geo_lineage — 安徽巢湖市拆分时序血缘追踪" --width 112` → 生成 2x 真彩色高清 PNG（400,390 bytes）并经视觉核验
 - **可视化产物**：
   - `docs/screenshots/02_geo_trace_demo.png`
-- **Git 状态**：已提交（`feat(geo): implement temporal adcode lineage graph, panel aligner, and spatial weights`）并推送至 `origin main`。
+- **Git 状态**：已提交（`3772986`：`feat(geo): implement temporal adcode lineage graph, panel aligner, and spatial weights`）并成功推送至 `origin main`。
+
+---
+
+### [2026-12-29] Phase 2 — 内核二 `entity_resolver`（中文企业与机构多源实体消歧引擎）
+- **目标**：构建内置 35+ 家代表性中国企业曾用名/简称/USCC 种子库、中文企业名确定性归一化与结构拆解器、基于字符 N-gram TF-IDF + 字号编辑距离的三阶置信度仲裁引擎（含分支机构硬隔离、跨省同名惩罚与 `review_queue.csv` 人工/Agent 仲裁闭环），接入 `chinaecon entity` CLI 并产出全覆盖测试与演示截图。
+- **关键变更**：
+  - 种子库：`data/seeds/firm_aliases.csv`（51 条覆盖 35 家知名中国企业更名、简称与 18 位 USCC 记录）；
+  - 核心引擎：`src/chinaecon_os/entity_resolver/{models.py,normalizer.py,alias_graph.py,matcher.py,__init__.py}`，使用 `scipy.sparse` 实现零新增依赖的字符 N-gram TF-IDF 余弦相似度，严格遵守 `AuditReport.dropped_rows == 0`；
+  - CLI 与演示数据：更新 `src/chinaecon_os/cli.py`（新增 `entity status / normalize / match`）、新增 `examples/entity_demo/{left_firms.csv,right_firms.csv}` 与 `tests/test_entity_resolver.py`；
+  - 文档同步：更新 `docs/ARCHITECTURE.md`、`docs/STATE.md` 与 `docs/HANDOFF.md`（含新对话启动 Phase 3 的完整接棒指南）。
+- **关键排错留痕（行业尾缀贪心切分导致字号边界偏移）**：
+  1. **现象发现**：首次运行 `tests/test_entity_resolver.py` 时，`"苏州星河智能装备有限公司"` 与 `"苏州星河智能装备科技股份有限公司"` 未命中 Tier 2（意外落入 `tier3_review`）。
+  2. **根因定位**：检查结构化拆解输出发现，`_INDUSTRY_TERMS` 中曾包含跨词边界的 4 字组合词 `"装备科技"`，导致右侧贪心最长匹配优先剥离 `"装备科技"` 而残留 `"星河智能"`，而对比侧剥离 `"智能装备"` 后得到 `"星河"`，使字号编辑距离相似度从 `1.0` 骤降至 `0.5`。
+  3. **修复方案**：移除跨边界组合词 `"装备科技"` 并补充原子行业词 `"智能"`，使右侧迭代剥离按“科技 → 智能装备”自然收敛至同一字号 `"星河"`，综合得分恢复至 `0.95` 并稳定进入 Tier 2。
+- **验证命令与结果**：
+  - `.venv\Scripts\python.exe -m pytest` → **15 passed in 5.52s**
+  - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon entity match examples/entity_demo/left_firms.csv examples/entity_demo/right_firms.csv --left-col firm_name --right-col target_name --left-uscc-col uscc --right-uscc-col uscc --output tmp/entity_demo_out" --output docs/screenshots/03_entity_match_demo.png --title "ChinaEconOS entity_resolver — 多源中文企业实体消歧与三级审计" --width 128` → 生成 2x 真彩色高清 PNG（562,413 bytes）并经视觉核验
+- **可视化产物**：
+  - `docs/screenshots/03_entity_match_demo.png`
+- **Git 状态**：已提交（`feat(entity): implement Chinese firm normalizer, alias graph, tiered matcher, and review loop`）并成功推送至 `origin main`。

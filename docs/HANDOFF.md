@@ -1,36 +1,38 @@
 # ChinaEconOS 上下文交接文档（HANDOFF）
 
 > **交接日期**：2026-12-29  
-> **交接阶段**：Phase 1 完成（待确认提交推送）→ Phase 2 准备就绪  
-> **规则提示**：下一次新对话启动时，请先通读本文件与 `docs/STATE.md`，再继续开展工作。
+> **交接阶段**：Phase 2 已验收并推送 → **请在新对话中启动 Phase 3（`survey_harmonizer`）**  
+> **强制规范**：新对话启动时，请务必先完整阅读本文件、`docs/STATE.md` 与 `docs/ARCHITECTURE.md`，切勿改动已冻结的核心接口签名。
 
 ---
 
-## 1. Phase 0 Git 推送记录
+## 1. 历史阶段 Git 推送记录
 
-- Commit：`699fff1` (`chore: bootstrap ChinaEconOS phase 0 scaffold and automation tooling`)
-- 推送目标：`https://github.com/yuanzhengC/ChinaEconOS.git` (`6d88267..699fff1 main -> main`)，推送成功。
+- **Phase 0**：`699fff1` (`chore: bootstrap ChinaEconOS phase 0 scaffold and automation tooling`) — 已推送 `origin main`
+- **Phase 1**：`3772986` (`feat(geo): implement temporal adcode lineage graph, panel aligner, and spatial weights`) — 已推送 `origin main`
+- **Phase 2**：`feat(entity): implement Chinese firm normalizer, alias graph, tiered matcher, and review loop` — 已验收并推送 `origin main`
 
 ---
 
-## 2. 本阶段（Phase 1 · `geo_lineage`）已完成交付
+## 2. 本阶段（Phase 2 · `entity_resolver`）已完成交付
 
-1. **中国历史行政区划种子库（`data/seeds/`）**
-   - `adcode_catalog.csv`：109 条含有效年份窗口与经纬度的省/市/县级标准区划目录（含同名对照样例，如陕西西安长安区 vs 河北石家庄长安区、原地级巢湖市 vs 县级巢湖市）。
-   - `adcode_transitions.csv`：70 条 1998–2021 年真实中国行政区划变迁规则，完整覆盖 `RENAME`(7)、`UPGRADE`(28)、`MERGE`(17)、`SPLIT`(9，对应 4 次真实拆分且同组权重和严格为 1.0) 与 `REASSIGN`(9)，并支持通过 `load_catalog_csv` / `load_transitions_csv` 一键叠加外部民政部完整历年国标码 CSV。
+1. **企业曾用名与简称种子库（`data/seeds/firm_aliases.csv`）**
+   - 内置 **51 条覆盖 35 家中国知名上市公司与企业**的更名、证券简称、全称与 18 位 USCC 记录（含青岛海尔→海尔智家、万科、贵州茅台、比亚迪、宁德时代、隆基绿能/隆基股份、伊利股份、中国平安、格力电器、华为技术等），支持通过 `FirmAliasGraph.load_aliases_csv()` 一键叠加外部大型名录 CSV。
 
-2. **时序血缘有向图引擎（`src/chinaecon_os/geo_lineage/graph.py`）**
-   - `AdcodeLineageGraph` 实现严格时间单调的前向对齐与后向回溯（彻底规避同码更名/拆分环路，并准确区分吸收式合并与新设式合并）。
-   - 支持缺国标码脏地名解析、年份与省份上下文消歧；同名多义无法唯一确定时显式返回 `MatchStatus.AMBIGUOUS` 与候选列表，严禁静默猜测。
+2. **中文企业名确定性归一化与结构解析（`src/chinaecon_os/entity_resolver/normalizer.py`）**
+   - 实现全角转半角、异体括号统一、去噪与英文大写；
+   - 结构化拆解 `province_city` / `province_code`、`brand_core`、`industry_desc`、`org_suffix`、`is_branch` + `branch_label`（严格识别 `分公司`/`分支机构`/`分行`/`支行`/`营业部`/`办事处`/`分厂`/`门店` 等）。
 
-3. **面板对齐与空间权重模块（`aligner.py` & `spatial.py`）**
-   - `align_panel` 支持 `split_policy="proportional" | "drop" | "flag"` 三种一拆多策略，生成逐行 Crosswalk 映射表与严格审计报告（`dropped_rows == 0`，所有未匹配记录与显式剔除的一拆多记录均入账）。
-   - `build_spatial_weight_matrix` 基于 Haversine 球面大圆距离支持 `inverse_distance` / `knn` / `band` 及行标准化（非孤立行和严格等于 1.0），支持标准 CSV 与 Stata（`.dta` 及 `spmat` 空格文本）导出。
+3. **三阶置信度混合匹配与仲裁闭环（`alias_graph.py` & `matcher.py`）**
+   - **Tier 1**：USCC 精确命中 / 归一化全称精确命中 / 企业曾用名谱系图命中；
+   - **Tier 2**：基于 `scipy.sparse` 的字符 N-gram TF-IDF 余弦相似度 + 核心字号编辑距离相似度 + 显式冲突惩罚；
+   - **硬隔离与防误配**：总公司 vs 分公司/跨分支机构硬隔离（`branch_isolated`）；跨省同名无关联企业施加 `-0.45` 显式惩罚防止误配；
+   - **Tier 3**：灰区样本（`[0.58, 0.82)`）输出至 `review_queue.csv`，并通过 `apply_review_decisions()` 支持人工或 AI Agent 裁决确定性回写主表，全链路 `dropped_rows == 0`。
 
-4. **CLI 接入、全量测试与演示截图**
-   - 在 `src/chinaecon_os/cli.py` 接入 `chinaecon geo status`、`chinaecon geo trace`（Rich Tree 彩色可视化）与 `chinaecon geo align`（含 SHA-256 指纹审计表）。
-   - `tests/test_geo_lineage.py` + `tests/test_smoke.py` 共 **11 项测试全部通过**（`11 passed in 5.08s`）。
-   - 生成高清演示截图 `docs/screenshots/02_geo_trace_demo.png`（追踪安徽巢湖市 2005→2020 拆分血缘路径）。
+4. **CLI、测试与演示截图**
+   - 新增 `chinaecon entity status`、`chinaecon entity normalize <name>` 与 `chinaecon entity match <left_csv> <right_csv> --left-col ... --right-col ... --output <out_dir>`。
+   - 新增演示集 `examples/entity_demo/{left_firms.csv,right_firms.csv}` 与测试 `tests/test_entity_resolver.py`；全量 `pytest` **15 passed in 5.52s**。
+   - 生成高清审计截图 `docs/screenshots/03_entity_match_demo.png`。
 
 ---
 
@@ -40,16 +42,22 @@
 # 1. 运行全量测试
 .venv\Scripts\python.exe -m pytest
 
-# 2. 终端演示巢湖市拆分时序血缘追踪
-.venv\Scripts\chinaecon.exe geo trace 巢湖市 --from-year 2005 --to-year 2020
+# 2. 终端测试企业名结构化拆解
+.venv\Scripts\chinaecon.exe entity normalize "中国银行股份有限公司北京分行"
 
-# 3. 复现 Phase 1 演示截图
-.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon geo trace 巢湖市 --from-year 2005 --to-year 2020" --output docs/screenshots/02_geo_trace_demo.png --title "ChinaEconOS geo_lineage — 安徽巢湖市拆分时序血缘追踪" --width 112
+# 3. 复现 Phase 2 多源企业消歧演示与截图
+.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon entity match examples/entity_demo/left_firms.csv examples/entity_demo/right_firms.csv --left-col firm_name --right-col target_name --left-uscc-col uscc --right-uscc-col uscc --output tmp/entity_demo_out" --output docs/screenshots/03_entity_match_demo.png --title "ChinaEconOS entity_resolver — 多源中文企业实体消歧与三级审计" --width 128
 ```
 
 ---
 
-## 4. 待确认事项与下阶段（Phase 2）建议
+## 4. 新对话启动 Phase 3（`survey_harmonizer`）精准接棒指引
 
-- **当前待办**：等待用户验收 Phase 1 后执行 `git add`、`git commit` 与 `git push origin main`。
-- **Phase 2 推荐切入点**：启动内核二 `entity_resolver`（中国微观企业与经济实体跨库解析引擎：中文企业名清洗规范化、USCC/组织机构代码确定性优先匹配、可复核候选打分与歧义隔离表）。
+开启新对话后，Agent 应按以下步骤无缝接棒 **Phase 3 — 内核三 `survey_harmonizer`（微观追踪调查跨波次变量协调引擎）**：
+
+1. **先读上下文**：读取 `docs/STATE.md`、`docs/HANDOFF.md`、`docs/ARCHITECTURE.md` 以及 `src/chinaecon_os/core/models.py` 中已冻结的 `SurveyVariableSpec` 与 `AuditReport`。
+2. **确认环境**：直接使用已配置好的 `.venv\Scripts\python.exe`（切勿重建虚拟环境），先跑一次 `.venv\Scripts\python.exe -m pytest` 确认基线 15 项测试全绿。
+3. **Phase 3 建议设计重点**：
+   - 在 `data/seeds/` 构建面向 CFPS / CHFS / CHARLS / CGSS 等中国微观追踪调查的跨波次变量字典与特殊缺失编码规范（如 `-8` 不适用、`-1` 不知道、`-2` 拒答等显式分类保留，绝不静默转 `NaN` 丢弃）；
+   - 实现变量口径协调、单位/平减指数（CPI）归一化、跨波次面板拼接与样本流失/平衡性诊断审计报告；
+   - 接入 `chinaecon survey` CLI 子命令组，编写 `tests/test_survey_harmonizer.py`，并利用 `scripts/capture_artifact.py` 截取 `docs/screenshots/04_survey_harmonize_demo.png`。
