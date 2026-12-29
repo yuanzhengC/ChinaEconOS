@@ -4,7 +4,8 @@
 - Phase 0：系统诊断与各引擎命令框架；
 - Phase 1：完整接入 ``chinaecon geo trace`` 与 ``chinaecon geo align`` 时序行政区划血缘引擎；
 - Phase 2：完整接入 ``chinaecon entity status / normalize / match`` 企业实体消歧引擎；
-- Phase 3：完整接入 ``chinaecon survey status / profile / harmonize`` 微观调查跨期对齐与异常探针引擎。
+- Phase 3：完整接入 ``chinaecon survey status / profile / harmonize`` 微观调查跨期对齐与异常探针引擎；
+- Phase 4：完整接入 ``chinaecon lineage status / history / export`` 不可变血缘账本与双语言复现包编译器。
 """
 
 from __future__ import annotations
@@ -33,6 +34,11 @@ from chinaecon_os.geo_lineage import (
     ChangeType,
     SplitPolicy,
     align_panel,
+)
+from chinaecon_os.lineage_compiler import (
+    LineageLedger,
+    default_ledger_db_path,
+    export_replication_bundle,
 )
 from chinaecon_os.survey_harmonizer import (
     ContaminationRisk,
@@ -79,7 +85,7 @@ survey_app = typer.Typer(
     no_args_is_help=True,
 )
 lineage_app = typer.Typer(
-    help="[bold]lineage_compiler[/bold] — 数据血缘编译与可复现复制包编译器（预留）",
+    help="[bold]lineage_compiler[/bold] — 不可变数据血缘账本、双语言透明复现脚本与离线 HTML 审计报告引擎",
     rich_markup_mode="rich",
     no_args_is_help=True,
 )
@@ -147,7 +153,11 @@ def info() -> None:
         "Ready (MVP)",
         "支持 .csv/.dta 标签剖析、YAML 跨期对齐与 4 项确定性跨期异常探针（单位/量表/漂移/缺失码）",
     )
-    table.add_row("lineage_compiler", "Placeholder", "数据血缘图谱与审稿级复现包编译器（Phase 4 规划）")
+    table.add_row(
+        "lineage_compiler",
+        "Ready (MVP)",
+        "DuckDB 不可变血缘账本、Stata(.do)/Python(.py) 透明代码编译与离线 HTML 审计报告",
+    )
     table.add_row("mcp_server", "Placeholder", "FastMCP 工具服务入口（最小健康检查占位）")
 
     console.print(table)
@@ -895,9 +905,152 @@ def survey_harmonize(
 
 
 @lineage_app.command("status")
-def lineage_status() -> None:
-    """查看 lineage_compiler 引擎状态。"""
-    _print_placeholder("lineage_compiler", "端到端 SHA-256 数据血缘图谱与学术复现包编译。")
+def lineage_status(
+    db: Path | None = typer.Option(
+        None,
+        "--db",
+        help="可选自定义 DuckDB 血缘账本文件路径（默认 data/lineage_ledger.duckdb）。",
+    ),
+) -> None:
+    """查看 lineage_compiler 引擎与 DuckDB 不可变血缘账本状态。"""
+    db_path = db.expanduser().resolve() if db is not None else default_ledger_db_path()
+    ledger = LineageLedger(db_path)
+    runs = ledger.list_runs(limit=1000)
+    console.print(
+        Panel.fit(
+            f"血缘账本数据库: [bold cyan]{db_path}[/bold cyan]\n"
+            f"已入账历史运行数: [bold green]{len(runs)}[/bold green]\n"
+            "编译导出产物: [bold]reproduce_pipeline.do[/bold] (Stata 17/18) · "
+            "[bold]reproduce_pipeline.py[/bold] (纯 Pandas) · "
+            "[bold]audit_report.html[/bold] (离线零 CDN 审计报告)",
+            title="lineage_compiler · 引擎就绪",
+            border_style="green",
+        )
+    )
+
+
+@lineage_app.command("history")
+def lineage_history(
+    limit: int = typer.Option(10, "--limit", "-n", min=1, max=200, help="最多展示的历史运行条数。"),
+    db: Path | None = typer.Option(
+        None,
+        "--db",
+        help="可选自定义 DuckDB 血缘账本文件路径。",
+    ),
+) -> None:
+    """使用 Rich 表格查看不可变血缘账本中的历史流水线运行记录。"""
+    db_path = db.expanduser().resolve() if db is not None else default_ledger_db_path()
+    ledger = LineageLedger(db_path)
+    runs = ledger.list_runs(limit=limit)
+
+    if not runs:
+        console.print(
+            Panel.fit(
+                f"血缘账本 [cyan]{db_path}[/cyan] 中暂无入账运行记录。\n"
+                "提示：在调用三大引擎时传入 `ledger` 与 `run_id` 即可自动入账。",
+                title="lineage_compiler · 历史运行记录",
+                border_style="yellow",
+            )
+        )
+        return
+
+    table = Table(
+        title=f"ChinaEconOS · 不可变数据血缘历史账本（最近 {len(runs)} 条）",
+        show_header=True,
+        header_style="bold cyan",
+    )
+    table.add_column("Run ID", style="bold cyan", overflow="fold")
+    table.add_column("流水线名称", style="bold white", overflow="fold")
+    table.add_column("状态", overflow="fold")
+    table.add_column("步骤 / 引擎", style="magenta", overflow="fold")
+    table.add_column("输入→输出", justify="right")
+    table.add_column("drop", justify="right")
+    table.add_column("告警(C/W)", justify="center")
+    table.add_column("创建时间 (UTC)", style="dim")
+
+    status_styles = {
+        "completed": "bold green",
+        "running": "bold yellow",
+        "failed": "bold red",
+    }
+    for run in runs:
+        st_style = status_styles.get(run.status, "white")
+        engines_seq = " → ".join(s.engine for s in run.steps) if run.steps else "—"
+        alert_str = (
+            f"[bold red]{run.critical_alerts}[/bold red]/[bold yellow]{run.warn_alerts}[/bold yellow]"
+            if (run.critical_alerts or run.warn_alerts)
+            else "[green]0/0[/green]"
+        )
+        table.add_row(
+            run.run_id,
+            run.pipeline_name,
+            f"[{st_style}]{run.status.upper()}[/{st_style}]",
+            f"{len(run.steps)}步 ({engines_seq})",
+            f"{run.total_input_rows:,} → {run.total_output_rows:,}",
+            f"[bold green]{run.total_dropped_rows}[/bold green]",
+            alert_str,
+            run.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+        )
+    console.print(table)
+
+
+@lineage_app.command("export")
+def lineage_export(
+    run_id: str = typer.Argument(..., help="待编译导出的血缘运行 ID（可通过 chinaecon lineage history 查看）。"),
+    output: Path = typer.Option(
+        ...,
+        "--output",
+        "-o",
+        help="学术复现包输出目录（写入 reproduce_pipeline.do / .py / audit_report.html / manifest.json）。",
+    ),
+    db: Path | None = typer.Option(
+        None,
+        "--db",
+        help="可选自定义 DuckDB 血缘账本文件路径。",
+    ),
+) -> None:
+    """将指定血缘运行编译导出为独立 Stata(.do)、纯 Pandas(.py) 脚本与离线 HTML 审计报告。"""
+    db_path = db.expanduser().resolve() if db is not None else default_ledger_db_path()
+    ledger = LineageLedger(db_path)
+    try:
+        run = ledger.get_run(run_id)
+    except KeyError as exc:
+        console.print(f"[bold red]错误：[/bold red]{exc}")
+        raise typer.Exit(code=1)
+
+    bundle = export_replication_bundle(run=run, output_dir=output)
+
+    table = Table(
+        title=f"ChinaEconOS · 学术复现包编译导出完成（Run ID: {run.run_id}）",
+        show_header=True,
+        header_style="bold green",
+    )
+    table.add_column("导出产物", style="bold white", no_wrap=True)
+    table.add_column("说明", style="cyan")
+    table.add_column("SHA-256 指纹", style="dim")
+
+    table.add_row(
+        bundle.stata_do_path.name,
+        "独立 Stata 17/18 透明复现脚本（含 merge/mvdecode/summarize）",
+        bundle.stata_do_sha256[:24] + "...",
+    )
+    table.add_row(
+        bundle.python_py_path.name,
+        "独立纯 Pandas 复现脚本（零 ChinaEconOS 框架依赖）",
+        bundle.python_py_sha256[:24] + "...",
+    )
+    table.add_row(
+        bundle.html_report_path.name,
+        "顶刊附录级离线 HTML 审计报告（内联 SVG DAG + 柱状图 + SHA-256）",
+        bundle.html_report_sha256[:24] + "...",
+    )
+    table.add_row(
+        bundle.manifest_json_path.name,
+        "冻结契约 ReproducibilityManifest 结构化血缘清单",
+        compute_file_sha256(bundle.manifest_json_path)[:24] + "...",
+    )
+    console.print(table)
+    console.print(f"[bold green]学术复现包已完整导出至:[/bold green] {bundle.output_dir}")
 
 
 if __name__ == "__main__":

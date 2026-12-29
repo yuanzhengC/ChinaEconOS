@@ -90,3 +90,24 @@
 - **可视化产物**：
   - `docs/screenshots/04_survey_probes_demo.png`
 - **Git 状态**：已完成全部开发与验证，按用户要求等待确认后执行 Phase 3 `git add / commit / push`。
+
+---
+
+### [2026-12-29] Phase 4 — 内核四 `lineage_compiler`（全链路不可变血缘账本 + 双语言透明代码编译器 + 离线 HTML 审计报告）
+- **目标**：构建基于 DuckDB 的不可变血缘账本（支持三大上游引擎向后兼容自动入账）、基于 Jinja2 的双语言透明代码编译器（输出脱离 ChinaEconOS 可独立运行的 Stata `.do` 与纯 Pandas `.py` 脚本）及零外网 CDN 依赖的顶刊附录级离线 HTML 审计报告，接入 `chinaecon lineage` CLI 并完成独立脚本真实执行复现校验与全页 HTML 高清截图。
+- **关键变更**：
+  - 不可变血缘账本：`src/chinaecon_os/lineage_compiler/ledger.py`（`LineageLedger`、`RunRecord`、`StepRecord` 及冻结契约 `ReproducibilityManifest` 转换，文件库采用按次连接关闭机制规避 Windows 文件锁，严守追加不可覆写与 `dropped_rows == 0`）；
+  - 上游引擎无侵入入账钩子：为 `geo_lineage/aligner.py`、`entity_resolver/matcher.py` 与 `survey_harmonizer/harmonizer.py` 增加可选 `ledger` / `run_id` 参数；
+  - 双语言编译器与 HTML 报告：`src/chinaecon_os/lineage_compiler/{compiler.py,report_generator.py,__init__.py}`，实现 `compile_replication_scripts`、`generate_html_audit_report`（内联 SVG DAG + 柱状图 + 分引擎审计 + 全链路 SHA-256 清单）与一键 `export_replication_bundle`；
+  - CLI、综合演示与测试：更新 `src/chinaecon_os/cli.py`（新增 `lineage status / history / export`），新增 `examples/lineage_demo/run_full_pipeline_demo.py` 与 `tests/test_lineage_compiler.py`；
+  - 文档同步：更新 `docs/ARCHITECTURE.md`、`docs/STATE.md` 与 `docs/HANDOFF.md`（含 Phase 5 `mcp_server` + Agent Skills 接棒指南）。
+- **关键排错留痕**：
+  1. **Jinja2 HTML 模板引用 `SplitWarningRecord` 字段名对齐**：首次运行 `test_lineage_compiler.py` 时，HTML 模板中误写 `sp.total_weight` / `sp.source_code` / `sp.source_year`，核对 `geo_lineage/models.py` 冻结扩展模型后更正为 `sp.weights | sum`、`sp.source_adcode` 与 `sp.year`，同时补充拆分目标名称展示。
+  2. **窄终端下 `lineage history` 列折叠适配**：`CliRunner()` 默认 80 列宽下 `no_wrap=True` 会截断 `Run ID`；优化 `cli.py` 中表格列采用 `overflow="fold"` 并在测试中显式设置 `COLUMNS=140`，保证任意终端宽度均可完整读取 `run_id`。
+- **验证命令与结果**：
+  - Phase 3 Git 推送：`98f350f` (`feat(survey): implement micro-survey profiler, YAML harmonizer, and cross-wave anomaly probes`) 已成功推送至 `origin main`；
+  - `.venv\Scripts\python.exe -m pytest` → **23 passed in 9.88s**（其中 `test_three_engine_pipeline_reproduce_python_execution_and_html_report` 通过 `subprocess` 真实执行脱离 `chinaecon_os` 的 `reproduce_pipeline.py`，核验三大引擎复现输出与原引擎 100% 一致）；
+  - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-html tmp/lineage_demo_bundle/replication_package/audit_report.html --output docs/screenshots/05_html_audit_report.png --viewport-width 1320 --scale 2.0` → 生成 2x 全页高清 PNG（2,552,435 bytes）并经视觉核验无乱码与溢出。
+- **可视化产物**：
+  - `docs/screenshots/05_html_audit_report.png`
+- **Git 状态**：已完成全部开发与验证，按用户要求等待确认后执行 Phase 4 `git add / commit / push`。

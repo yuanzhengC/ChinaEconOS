@@ -9,12 +9,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Sequence
 from uuid import uuid4
 
 import pandas as pd
 
-from chinaecon_os.core.models import AuditEvent, AuditReport, AuditSeverity, MatchStatus
+from chinaecon_os.core.db import compute_file_sha256
+from chinaecon_os.core.models import (
+    AuditEvent,
+    AuditReport,
+    AuditSeverity,
+    DataArtifactRef,
+    MatchStatus,
+)
 from chinaecon_os.geo_lineage.graph import AdcodeLineageGraph
 from chinaecon_os.geo_lineage.models import (
     CardinalityType,
@@ -47,6 +55,11 @@ def align_panel(
     graph: AdcodeLineageGraph | None = None,
     aggregate: bool = True,
     run_id: str | None = None,
+    ledger: Any | None = None,
+    input_file: str | Path | None = None,
+    output_file: str | Path | None = None,
+    crosswalk_file: str | Path | None = None,
+    parent_step_ids: Sequence[str] | None = None,
 ) -> PanelAlignmentResult:
     """将跨年面板数据统一对齐至 ``target_year`` 行政区划基准口径。
 
@@ -481,10 +494,89 @@ def align_panel(
         unmatched_records=unmatched_audit_records,
     )
 
-    return PanelAlignmentResult(
+    result = PanelAlignmentResult(
         aligned_df=aligned_df,
         crosswalk_df=crosswalk_df,
         unmatched_df=unmatched_df,
         excluded_split_df=excluded_split_df,
         audit=panel_audit,
     )
+
+    if ledger is not None and run_id is not None:
+        in_arts: list[DataArtifactRef] = []
+        out_arts: list[DataArtifactRef] = []
+        if input_file is not None and Path(input_file).exists():
+            in_arts.append(
+                DataArtifactRef.from_file(
+                    artifact_id="geo_input_panel",
+                    file_path=input_file,
+                    sha256=compute_file_sha256(input_file),
+                    row_count=total_input_rows,
+                )
+            )
+        if output_file is not None and Path(output_file).exists():
+            out_arts.append(
+                DataArtifactRef.from_file(
+                    artifact_id="geo_aligned_panel",
+                    file_path=output_file,
+                    sha256=compute_file_sha256(output_file),
+                    row_count=len(aligned_df),
+                )
+            )
+        if crosswalk_file is not None and Path(crosswalk_file).exists():
+            out_arts.append(
+                DataArtifactRef.from_file(
+                    artifact_id="geo_crosswalk",
+                    file_path=crosswalk_file,
+                    sha256=compute_file_sha256(crosswalk_file),
+                    row_count=len(crosswalk_df),
+                )
+            )
+
+        alerts = [
+            {
+                "alert_id": evt.event_id,
+                "severity": evt.severity.value.upper(),
+                "action": evt.action,
+                "message": evt.message,
+                "affected_rows": evt.affected_rows,
+            }
+            for evt in events
+            if evt.severity != AuditSeverity.INFO
+        ]
+        ledger.record_step(
+            run_id=run_id,
+            engine="geo_lineage",
+            step_name=f"行政区划跨年面板对齐（{target_year}基准口径）",
+            input_artifacts=in_arts,
+            output_artifacts=out_arts,
+            input_rows=total_input_rows,
+            output_rows=len(aligned_df),
+            dropped_rows=0,
+            parameters={
+                "region_col": region_col,
+                "year_col": year_col,
+                "target_year": target_year,
+                "value_cols": val_cols,
+                "split_policy": policy.value,
+                "province_col": province_col,
+                "aggregate": aggregate,
+                "input_file": str(Path(input_file).resolve()) if input_file else None,
+                "crosswalk_file": str(Path(crosswalk_file).resolve()) if crosswalk_file else None,
+            },
+            audit_metrics={
+                "target_year": target_year,
+                "split_policy": policy.value,
+                "matched_rows": matched_input_rows,
+                "match_rate": round(match_rate, 6),
+                "changed_region_rows": changed_region_rows,
+                "split_event_rows": split_event_rows,
+                "excluded_split_rows": len(excluded_split_records),
+                "unmatched_rows": len(unmatched_audit_records),
+                "split_details": [w.model_dump(mode="json") for w in split_warnings[:15]],
+            },
+            alerts_summary=alerts,
+            parent_step_ids=list(parent_step_ids or ()),
+        )
+
+    return result

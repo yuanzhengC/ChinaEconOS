@@ -198,6 +198,12 @@ class EntityMatcher:
         left_uscc_col: str | None = None,
         right_uscc_col: str | None = None,
         run_id: str | None = None,
+        ledger: Any | None = None,
+        left_file: str | Path | None = None,
+        right_file: str | Path | None = None,
+        matches_file: str | Path | None = None,
+        review_queue_file: str | Path | None = None,
+        parent_step_ids: Sequence[str] | None = None,
     ) -> EntityMatchResult:
         """执行左右双表企业多源实体匹配，输出匹配明细表、灰区复核队列与严格审计报告。"""
         if left_col not in left_df.columns:
@@ -771,13 +777,109 @@ class EntityMatcher:
             match_status_breakdown=status_breakdown,
         )
 
-        return EntityMatchResult(
+        result = EntityMatchResult(
             matches_df=matches_df,
             review_queue_df=review_queue_df,
             candidates=candidates,
             review_items=review_items,
             audit=audit,
         )
+
+        if ledger is not None and run_id is not None:
+            from pathlib import Path as _Path
+            from chinaecon_os.core.db import compute_file_sha256 as _sha256
+            from chinaecon_os.core.models import DataArtifactRef as _ArtifactRef
+
+            in_arts: list[_ArtifactRef] = []
+            out_arts: list[_ArtifactRef] = []
+            if left_file is not None and _Path(left_file).exists():
+                in_arts.append(
+                    _ArtifactRef.from_file(
+                        artifact_id="entity_left_table",
+                        file_path=left_file,
+                        sha256=_sha256(left_file),
+                        row_count=len(left_df),
+                    )
+                )
+            if right_file is not None and _Path(right_file).exists():
+                in_arts.append(
+                    _ArtifactRef.from_file(
+                        artifact_id="entity_right_table",
+                        file_path=right_file,
+                        sha256=_sha256(right_file),
+                        row_count=len(right_df),
+                    )
+                )
+            if matches_file is not None and _Path(matches_file).exists():
+                out_arts.append(
+                    _ArtifactRef.from_file(
+                        artifact_id="entity_matches",
+                        file_path=matches_file,
+                        sha256=_sha256(matches_file),
+                        row_count=len(matches_df),
+                    )
+                )
+            if review_queue_file is not None and _Path(review_queue_file).exists():
+                out_arts.append(
+                    _ArtifactRef.from_file(
+                        artifact_id="entity_review_queue",
+                        file_path=review_queue_file,
+                        sha256=_sha256(review_queue_file),
+                        row_count=len(review_queue_df),
+                    )
+                )
+
+            alerts = [
+                {
+                    "alert_id": evt.event_id,
+                    "severity": evt.severity.value.upper(),
+                    "action": evt.action,
+                    "message": evt.message,
+                    "affected_rows": evt.affected_rows,
+                }
+                for evt in events
+                if evt.severity != AuditSeverity.INFO
+            ]
+            ledger.record_step(
+                run_id=run_id,
+                engine="entity_resolver",
+                step_name="中文企业多源实体三级消歧与分支隔离",
+                input_artifacts=in_arts,
+                output_artifacts=out_arts,
+                input_rows=len(left_df),
+                output_rows=len(matches_df),
+                dropped_rows=0,
+                parameters={
+                    "left_col": left_col,
+                    "right_col": right_col,
+                    "left_id_col": left_id_col,
+                    "right_id_col": right_id_col,
+                    "left_uscc_col": left_uscc_col,
+                    "right_uscc_col": right_uscc_col,
+                    "high_threshold": self.high_threshold,
+                    "low_threshold": self.low_threshold,
+                    "left_file": str(_Path(left_file).resolve()) if left_file else None,
+                    "right_file": str(_Path(right_file).resolve()) if right_file else None,
+                    "matches_file": str(_Path(matches_file).resolve()) if matches_file else None,
+                    "review_queue_file": str(_Path(review_queue_file).resolve()) if review_queue_file else None,
+                },
+                audit_metrics={
+                    "total_left_records": len(left_df),
+                    "total_right_records": len(right_df),
+                    "tier1_exact_count": tier1_count,
+                    "tier2_high_conf_count": tier2_count,
+                    "tier3_review_count": tier3_count,
+                    "branch_isolation_count": branch_iso_count,
+                    "cross_province_penalty_count": cross_prov_count,
+                    "unmatched_rows": unmatched_count,
+                    "match_rate": round((tier1_count + tier2_count) / len(left_df), 6) if len(left_df) > 0 else 1.0,
+                    "review_preview": [item.model_dump(mode="json") for item in review_items[:10]],
+                },
+                alerts_summary=alerts,
+                parent_step_ids=list(parent_step_ids or ()),
+            )
+
+        return result
 
     @staticmethod
     def _build_match_row(

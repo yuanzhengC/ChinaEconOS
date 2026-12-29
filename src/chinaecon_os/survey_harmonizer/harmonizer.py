@@ -290,6 +290,10 @@ def harmonize_survey(
     spec: HarmonizationSpec,
     base_dir: Path | None = None,
     run_id: str | None = None,
+    *,
+    ledger: Any | None = None,
+    output_file: str | Path | None = None,
+    parent_step_ids: list[str] | None = None,
 ) -> HarmonizationResult:
     """执行声明式多波次微观调查跨期对齐、纵向面板拼接与确定性探针诊断。
 
@@ -537,19 +541,97 @@ def harmonize_survey(
     ]
     variable_audit_df = pd.DataFrame(var_audit_rows)
 
-    return HarmonizationResult(
+    result = HarmonizationResult(
         panel_df=panel_df,
         probe_alerts_df=probe_alerts_df,
         variable_audit_df=variable_audit_df,
         audit=harmonization_audit,
     )
 
+    if ledger is not None and run_id is not None:
+        out_arts: list[DataArtifactRef] = []
+        if output_file is not None and Path(output_file).exists():
+            out_arts.append(
+                DataArtifactRef.from_file(
+                    artifact_id="survey_harmonized_panel",
+                    file_path=output_file,
+                    sha256=compute_file_sha256(output_file),
+                    row_count=total_output_rows,
+                )
+            )
+
+        # 保存带有解析后绝对路径的完整规范快照，确保独立 Python/Stata 脚本可零依赖复现
+        resolved_spec_dict = spec.model_dump(mode="json")
+        resolved_spec_dict["waves"] = [
+            {
+                "wave": w.wave,
+                "path": str(spec.resolve_wave_path(w, base_dir=base_dir)),
+                "id_col": w.id_col,
+                "format": w.format,
+            }
+            for w in spec.sorted_waves()
+        ]
+
+        alerts = [
+            {
+                "alert_id": a.alert_id,
+                "severity": a.severity.value,
+                "variable": a.variable,
+                "probe_type": a.probe_type.value,
+                "probe_name": a.probe_name,
+                "wave_pair": a.wave_pair,
+                "metric_name": a.metric_name,
+                "metric_value": a.metric_value,
+                "message": a.message,
+                "recommendation": a.recommendation,
+                "affected_rows": total_output_rows,
+            }
+            for a in probe_alerts
+        ]
+
+        ledger.record_step(
+            run_id=run_id,
+            engine="survey_harmonizer",
+            step_name=f"微观追踪调查跨波次语义对齐与探针诊断（{spec.survey_name}）",
+            input_artifacts=input_artifacts,
+            output_artifacts=out_arts,
+            input_rows=total_input_rows,
+            output_rows=total_output_rows,
+            dropped_rows=dropped_rows,
+            parameters={"spec": resolved_spec_dict},
+            audit_metrics={
+                "survey_name": spec.survey_name,
+                "waves_processed": harmonization_audit.waves_processed,
+                "total_unique_entities": harmonization_audit.total_unique_entities,
+                "balanced_entities": harmonization_audit.balanced_entities,
+                "critical_alert_count": critical_count,
+                "warn_alert_count": warn_count,
+                "info_alert_count": info_count,
+                "variable_audits": [va.model_dump(mode="json") for va in variable_audits],
+            },
+            alerts_summary=alerts,
+            parent_step_ids=list(parent_step_ids or []),
+        )
+
+    return result
+
 
 def harmonize_from_yaml(
     yaml_path: str | Path,
     run_id: str | None = None,
+    *,
+    ledger: Any | None = None,
+    output_file: str | Path | None = None,
+    parent_step_ids: list[str] | None = None,
 ) -> HarmonizationResult:
     """直接由 YAML 规范文件路径加载并执行跨波次微观调查对齐与探针诊断。"""
     resolved_yaml = Path(yaml_path).expanduser().resolve()
     spec = load_harmonization_spec(resolved_yaml)
-    return harmonize_survey(spec=spec, base_dir=resolved_yaml.parent, run_id=run_id)
+    return harmonize_survey(
+        spec=spec,
+        base_dir=resolved_yaml.parent,
+        run_id=run_id,
+        ledger=ledger,
+        output_file=output_file,
+        parent_step_ids=parent_step_ids,
+    )

@@ -79,13 +79,16 @@ flowchart LR
   - 公共入口：`profile_survey_file`、`load_harmonization_spec`、`harmonize_survey`、`harmonize_from_yaml`、`run_cross_wave_probes`。
 - **CLI 命名空间**：`chinaecon survey status | profile | harmonize`
 
-### 3.4 `lineage_compiler` — 数据血缘编译与可复现复制包编译器
+### 3.4 `lineage_compiler` — 全链路不可变血缘账本、双语言透明代码编译器与离线 HTML 审计报告引擎
 - **职责**：
-  - 汇聚前述引擎产出的 `DataArtifactRef` 与 `AuditReport`，构建有向无环血缘图（`LineageNode` / `LineageEdge`）；
-  - 渲染面向顶刊审稿与研究团队复核的交互式 HTML 审计报告（基于 Jinja2）；
-  - 编译并导出结构化 `ReproducibilityManifest` 及可复现打包产物（Replication Package）。
+  - 不可变数据血缘账本（`ledger.py`）：基于 `DuckDBManager` 持久化记录每次运行（`RunRecord`）与步骤 DAG 拓扑（`StepRecord`），涵盖所属引擎（`geo_lineage` / `entity_resolver` / `survey_harmonizer`）、输入/输出 `DataArtifactRef` SHA-256 指纹、输入/输出行数、严格不变量 `dropped_rows == 0`、完整参数快照与告警摘要；前三大引擎均通过向后兼容的可选 `ledger` / `run_id` 参数支持自动入账，并可一键导出冻结的 `ReproducibilityManifest`；
+  - 双语言透明代码编译器（`compiler.py`）：基于 Jinja2 将入账运行编译为完全独立、脱离 ChinaEconOS 也可直接运行的两套学术复现脚本——标准 Stata 17/18 `reproduce_pipeline.do` 与零框架依赖纯 Pandas `reproduce_pipeline.py`；
+  - 顶刊附录级离线 HTML 审计报告（`report_generator.py`）：生成零外网 CDN 依赖的单文件 `audit_report.html`，内嵌矢量 SVG 数据血缘 DAG 流程图、步骤匹配与质量健康度柱状图、分引擎审计详情与全链路 SHA-256 学术指纹清单。
 - **核心输出契约（Frozen）**：`LineageNode`、`LineageEdge`、`ReproducibilityManifest`。
-- **CLI 命名空间**：`chinaecon lineage ...`
+- **Phase 4 向后兼容扩展契约（`chinaecon_os.lineage_compiler`）**：
+  - `StepRecord`、`RunRecord`、`LineageLedger`、`CompiledScriptsResult`、`ReplicationBundleResult`。
+  - 公共入口：`LineageLedger`、`compile_replication_scripts`、`generate_html_audit_report`、`export_replication_bundle`。
+- **CLI 命名空间**：`chinaecon lineage status | history | export`
 
 ### 3.5 `mcp_server` — AI Agent 标准工具服务层（FastMCP）
 - **职责**：
