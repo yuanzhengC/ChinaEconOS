@@ -1,0 +1,690 @@
+{
+  "manifest_version": "0.1.0",
+  "project_name": "ChinaEconOS",
+  "run_id": "run_china_empirical_showcase",
+  "nodes": [
+    {
+      "node_id": "step:geo_lineage_e1591070",
+      "node_type": "transform",
+      "label": "geo_lineage · 行政区划跨年面板对齐（2022基准口径）",
+      "artifact": null,
+      "metadata": {
+        "engine": "geo_lineage",
+        "step_order": 1,
+        "input_rows": 23,
+        "output_rows": 24,
+        "dropped_rows": 0
+      }
+    },
+    {
+      "node_id": "artifact:eddc78739db7:county_policy_panel.csv",
+      "node_type": "dataset",
+      "label": "county_policy_panel.csv",
+      "artifact": {
+        "artifact_id": "geo_input_panel",
+        "name": "county_policy_panel.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\county_policy_panel.csv",
+        "sha256": "eddc78739db7166cfd2ab4291ee833998b706e3d0967c6b1c9effe2d2931be22",
+        "row_count": 23,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.425669Z"
+      },
+      "metadata": {
+        "role": "input",
+        "artifact_id": "geo_input_panel"
+      }
+    },
+    {
+      "node_id": "artifact:6ac805029bb3:county_panel_aligned_2022.csv",
+      "node_type": "dataset",
+      "label": "county_panel_aligned_2022.csv",
+      "artifact": {
+        "artifact_id": "geo_aligned_panel",
+        "name": "county_panel_aligned_2022.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\county_panel_aligned_2022.csv",
+        "sha256": "6ac805029bb3f8a7ec2243bbaf91bd9fa1f413feab364929ebd5ad0f3974a9ec",
+        "row_count": 24,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.437620Z"
+      },
+      "metadata": {
+        "role": "output",
+        "artifact_id": "geo_aligned_panel"
+      }
+    },
+    {
+      "node_id": "artifact:67d64b9f28da:county_crosswalk_2022.csv",
+      "node_type": "dataset",
+      "label": "county_crosswalk_2022.csv",
+      "artifact": {
+        "artifact_id": "geo_crosswalk",
+        "name": "county_crosswalk_2022.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\county_crosswalk_2022.csv",
+        "sha256": "67d64b9f28da35b5eaf30b724efaa0b5f0e8156e51a0ff1852efa3215685842b",
+        "row_count": 27,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.448451Z"
+      },
+      "metadata": {
+        "role": "output",
+        "artifact_id": "geo_crosswalk"
+      }
+    },
+    {
+      "node_id": "step:entity_resolver_d428e90c",
+      "node_type": "transform",
+      "label": "entity_resolver · 中文企业多源实体三级消歧与分支隔离",
+      "artifact": null,
+      "metadata": {
+        "engine": "entity_resolver",
+        "step_order": 2,
+        "input_rows": 9,
+        "output_rows": 9,
+        "dropped_rows": 0
+      }
+    },
+    {
+      "node_id": "artifact:648bf99048af:listed_green_patents.csv",
+      "node_type": "dataset",
+      "label": "listed_green_patents.csv",
+      "artifact": {
+        "artifact_id": "entity_left_table",
+        "name": "listed_green_patents.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\listed_green_patents.csv",
+        "sha256": "648bf99048afcd6e44a6e1aa6a5d95c2635d7534105d73867ab696e2252127f4",
+        "row_count": 9,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.572760Z"
+      },
+      "metadata": {
+        "role": "input",
+        "artifact_id": "entity_left_table"
+      }
+    },
+    {
+      "node_id": "artifact:a7b5255f9ee6:csmar_firms_reference.csv",
+      "node_type": "dataset",
+      "label": "csmar_firms_reference.csv",
+      "artifact": {
+        "artifact_id": "entity_right_table",
+        "name": "csmar_firms_reference.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\csmar_firms_reference.csv",
+        "sha256": "a7b5255f9ee66748f4d06d9e8fa17a2bbb0f61605346f20fd4900472111aef18",
+        "row_count": 9,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.572898Z"
+      },
+      "metadata": {
+        "role": "input",
+        "artifact_id": "entity_right_table"
+      }
+    },
+    {
+      "node_id": "artifact:1c166165896b:firm_matches_raw.csv",
+      "node_type": "dataset",
+      "label": "firm_matches_raw.csv",
+      "artifact": {
+        "artifact_id": "entity_matches",
+        "name": "firm_matches_raw.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\firm_matches_raw.csv",
+        "sha256": "1c166165896bf58f481b2e2ecb9a41bea6794e1c6780bf15590c52b4a47af857",
+        "row_count": 9,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.589763Z"
+      },
+      "metadata": {
+        "role": "output",
+        "artifact_id": "entity_matches"
+      }
+    },
+    {
+      "node_id": "artifact:9cb9347bd3e3:firm_review_queue.csv",
+      "node_type": "dataset",
+      "label": "firm_review_queue.csv",
+      "artifact": {
+        "artifact_id": "entity_review_queue",
+        "name": "firm_review_queue.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\firm_review_queue.csv",
+        "sha256": "9cb9347bd3e35206db3b8077eaa6aaef2bed5c976b28fdf1755d75c7de32992b",
+        "row_count": 2,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.599082Z"
+      },
+      "metadata": {
+        "role": "output",
+        "artifact_id": "entity_review_queue"
+      }
+    },
+    {
+      "node_id": "step:survey_harmonizer_b19448c7",
+      "node_type": "transform",
+      "label": "survey_harmonizer · 微观追踪调查跨波次语义对齐与探针诊断（ChinaWelfareShowcase_RawTraps）",
+      "artifact": null,
+      "metadata": {
+        "engine": "survey_harmonizer",
+        "step_order": 3,
+        "input_rows": 600,
+        "output_rows": 600,
+        "dropped_rows": 0
+      }
+    },
+    {
+      "node_id": "artifact:da04cdeeb64d:household_welfare_2018.dta",
+      "node_type": "dataset",
+      "label": "household_welfare_2018.dta",
+      "artifact": {
+        "artifact_id": "wave_2018",
+        "name": "household_welfare_2018.dta",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\household_welfare_2018.dta",
+        "sha256": "da04cdeeb64d6f5c4d48d684b1601114c95d622422a6603bd3a89b58712ad1d2",
+        "row_count": 300,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.776446Z"
+      },
+      "metadata": {
+        "role": "input",
+        "artifact_id": "wave_2018"
+      }
+    },
+    {
+      "node_id": "artifact:ef7052f65a1e:household_welfare_2022.dta",
+      "node_type": "dataset",
+      "label": "household_welfare_2022.dta",
+      "artifact": {
+        "artifact_id": "wave_2022",
+        "name": "household_welfare_2022.dta",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\household_welfare_2022.dta",
+        "sha256": "ef7052f65a1e822dd4ecc6f7812138483cc5bc036f44ef0ccfed43e51a86d37c",
+        "row_count": 300,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.781723Z"
+      },
+      "metadata": {
+        "role": "input",
+        "artifact_id": "wave_2022"
+      }
+    },
+    {
+      "node_id": "artifact:fa8a9b808de6:household_panel_raw_diag.csv",
+      "node_type": "dataset",
+      "label": "household_panel_raw_diag.csv",
+      "artifact": {
+        "artifact_id": "survey_harmonized_panel",
+        "name": "household_panel_raw_diag.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\household_panel_raw_diag.csv",
+        "sha256": "fa8a9b808de6bc0ad29d08e867d0491d3e0f9e7d36e72386a0c08f116302955e",
+        "row_count": 600,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:24.824076Z"
+      },
+      "metadata": {
+        "role": "output",
+        "artifact_id": "survey_harmonized_panel"
+      }
+    },
+    {
+      "node_id": "step:survey_harmonizer_e81fc158",
+      "node_type": "transform",
+      "label": "survey_harmonizer · 微观追踪调查跨波次语义对齐与探针诊断（ChinaWelfareShowcase_CleanFixed）",
+      "artifact": null,
+      "metadata": {
+        "engine": "survey_harmonizer",
+        "step_order": 4,
+        "input_rows": 600,
+        "output_rows": 600,
+        "dropped_rows": 0
+      }
+    },
+    {
+      "node_id": "artifact:48d74cd401fb:household_panel_clean.csv",
+      "node_type": "dataset",
+      "label": "household_panel_clean.csv",
+      "artifact": {
+        "artifact_id": "survey_harmonized_panel",
+        "name": "household_panel_clean.csv",
+        "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\household_panel_clean.csv",
+        "sha256": "48d74cd401fb16d9954a8b28258781eb70d478ca625cda8347b541c35d2a17b0",
+        "row_count": 600,
+        "schema_version": "0.1.0",
+        "created_at": "2026-12-29T04:08:25.004741Z"
+      },
+      "metadata": {
+        "role": "output",
+        "artifact_id": "survey_harmonized_panel"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source_id": "artifact:eddc78739db7:county_policy_panel.csv",
+      "target_id": "step:geo_lineage_e1591070",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "step:geo_lineage_e1591070",
+      "target_id": "artifact:6ac805029bb3:county_panel_aligned_2022.csv",
+      "relation": "produced"
+    },
+    {
+      "source_id": "step:geo_lineage_e1591070",
+      "target_id": "artifact:67d64b9f28da:county_crosswalk_2022.csv",
+      "relation": "produced"
+    },
+    {
+      "source_id": "step:geo_lineage_e1591070",
+      "target_id": "step:entity_resolver_d428e90c",
+      "relation": "precedes"
+    },
+    {
+      "source_id": "artifact:648bf99048af:listed_green_patents.csv",
+      "target_id": "step:entity_resolver_d428e90c",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "artifact:a7b5255f9ee6:csmar_firms_reference.csv",
+      "target_id": "step:entity_resolver_d428e90c",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "step:entity_resolver_d428e90c",
+      "target_id": "artifact:1c166165896b:firm_matches_raw.csv",
+      "relation": "produced"
+    },
+    {
+      "source_id": "step:entity_resolver_d428e90c",
+      "target_id": "artifact:9cb9347bd3e3:firm_review_queue.csv",
+      "relation": "produced"
+    },
+    {
+      "source_id": "step:entity_resolver_d428e90c",
+      "target_id": "step:survey_harmonizer_b19448c7",
+      "relation": "precedes"
+    },
+    {
+      "source_id": "artifact:da04cdeeb64d:household_welfare_2018.dta",
+      "target_id": "step:survey_harmonizer_b19448c7",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "artifact:ef7052f65a1e:household_welfare_2022.dta",
+      "target_id": "step:survey_harmonizer_b19448c7",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "step:survey_harmonizer_b19448c7",
+      "target_id": "artifact:fa8a9b808de6:household_panel_raw_diag.csv",
+      "relation": "produced"
+    },
+    {
+      "source_id": "step:survey_harmonizer_b19448c7",
+      "target_id": "step:survey_harmonizer_e81fc158",
+      "relation": "precedes"
+    },
+    {
+      "source_id": "artifact:da04cdeeb64d:household_welfare_2018.dta",
+      "target_id": "step:survey_harmonizer_e81fc158",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "artifact:ef7052f65a1e:household_welfare_2022.dta",
+      "target_id": "step:survey_harmonizer_e81fc158",
+      "relation": "input_to"
+    },
+    {
+      "source_id": "step:survey_harmonizer_e81fc158",
+      "target_id": "artifact:48d74cd401fb:household_panel_clean.csv",
+      "relation": "produced"
+    }
+  ],
+  "audit_reports": [
+    {
+      "run_id": "geo_lineage_e1591070",
+      "module": "geo_lineage",
+      "input_artifacts": [
+        {
+          "artifact_id": "geo_input_panel",
+          "name": "county_policy_panel.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\county_policy_panel.csv",
+          "sha256": "eddc78739db7166cfd2ab4291ee833998b706e3d0967c6b1c9effe2d2931be22",
+          "row_count": 23,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.425669Z"
+        }
+      ],
+      "output_artifacts": [
+        {
+          "artifact_id": "geo_aligned_panel",
+          "name": "county_panel_aligned_2022.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\county_panel_aligned_2022.csv",
+          "sha256": "6ac805029bb3f8a7ec2243bbaf91bd9fa1f413feab364929ebd5ad0f3974a9ec",
+          "row_count": 24,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.437620Z"
+        },
+        {
+          "artifact_id": "geo_crosswalk",
+          "name": "county_crosswalk_2022.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\county_crosswalk_2022.csv",
+          "sha256": "67d64b9f28da35b5eaf30b724efaa0b5f0e8156e51a0ff1852efa3215685842b",
+          "row_count": 27,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.448451Z"
+        }
+      ],
+      "total_input_rows": 23,
+      "total_output_rows": 24,
+      "unmatched_rows": 1,
+      "dropped_rows": 0,
+      "strict_audit_mode": true,
+      "events": [
+        {
+          "event_id": "run_china_empirical_showcase_splits",
+          "module": "geo_lineage",
+          "action": "split_policy_proportional",
+          "severity": "warning",
+          "message": "检测到 2 条记录涉及一拆多（1-to-N）行政区划拆分，已按策略 'proportional' 显式处理并入账告警明细。",
+          "affected_rows": 2,
+          "details": {
+            "action": "split_policy_proportional"
+          },
+          "timestamp": "2026-12-29T04:08:25.230271Z"
+        },
+        {
+          "event_id": "run_china_empirical_showcase_unmatched",
+          "module": "geo_lineage",
+          "action": "unmatched_preserved",
+          "severity": "warning",
+          "message": "存在 1 条未匹配或存在同名歧义的记录，已完整保留至 unmatched_df 与对齐输出（禁止静默丢弃）。",
+          "affected_rows": 1,
+          "details": {
+            "action": "unmatched_preserved"
+          },
+          "timestamp": "2026-12-29T04:08:25.230284Z"
+        }
+      ],
+      "created_at": "2026-12-29T04:08:25.230296Z"
+    },
+    {
+      "run_id": "entity_resolver_d428e90c",
+      "module": "entity_resolver",
+      "input_artifacts": [
+        {
+          "artifact_id": "entity_left_table",
+          "name": "listed_green_patents.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\listed_green_patents.csv",
+          "sha256": "648bf99048afcd6e44a6e1aa6a5d95c2635d7534105d73867ab696e2252127f4",
+          "row_count": 9,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.572760Z"
+        },
+        {
+          "artifact_id": "entity_right_table",
+          "name": "csmar_firms_reference.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\csmar_firms_reference.csv",
+          "sha256": "a7b5255f9ee66748f4d06d9e8fa17a2bbb0f61605346f20fd4900472111aef18",
+          "row_count": 9,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.572898Z"
+        }
+      ],
+      "output_artifacts": [
+        {
+          "artifact_id": "entity_matches",
+          "name": "firm_matches_raw.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\firm_matches_raw.csv",
+          "sha256": "1c166165896bf58f481b2e2ecb9a41bea6794e1c6780bf15590c52b4a47af857",
+          "row_count": 9,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.589763Z"
+        },
+        {
+          "artifact_id": "entity_review_queue",
+          "name": "firm_review_queue.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\firm_review_queue.csv",
+          "sha256": "9cb9347bd3e35206db3b8077eaa6aaef2bed5c976b28fdf1755d75c7de32992b",
+          "row_count": 2,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.599082Z"
+        }
+      ],
+      "total_input_rows": 9,
+      "total_output_rows": 9,
+      "unmatched_rows": 2,
+      "dropped_rows": 0,
+      "strict_audit_mode": true,
+      "events": [
+        {
+          "event_id": "run_china_empirical_showcase_branch_isolation",
+          "module": "entity_resolver",
+          "action": "branch_isolation_guard",
+          "severity": "warning",
+          "message": "触发 1 次总公司/分支机构硬隔离预警，已阻断错误归并。",
+          "affected_rows": 1,
+          "details": {
+            "action": "branch_isolation_guard"
+          },
+          "timestamp": "2026-12-29T04:08:25.230335Z"
+        },
+        {
+          "event_id": "run_china_empirical_showcase_cross_province",
+          "module": "entity_resolver",
+          "action": "cross_province_penalty",
+          "severity": "warning",
+          "message": "触发 1 次跨省同名企业冲突惩罚，防止异地同名误配。",
+          "affected_rows": 1,
+          "details": {
+            "action": "cross_province_penalty"
+          },
+          "timestamp": "2026-12-29T04:08:25.230340Z"
+        },
+        {
+          "event_id": "run_china_empirical_showcase_review_queue",
+          "module": "entity_resolver",
+          "action": "review_queue_emitted",
+          "severity": "warning",
+          "message": "已输出 2 条灰区样本至 review_queue.csv，等待人工或 Agent 仲裁闭环。",
+          "affected_rows": 2,
+          "details": {
+            "action": "review_queue_emitted"
+          },
+          "timestamp": "2026-12-29T04:08:25.230346Z"
+        }
+      ],
+      "created_at": "2026-12-29T04:08:25.230352Z"
+    },
+    {
+      "run_id": "survey_harmonizer_b19448c7",
+      "module": "survey_harmonizer",
+      "input_artifacts": [
+        {
+          "artifact_id": "wave_2018",
+          "name": "household_welfare_2018.dta",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\household_welfare_2018.dta",
+          "sha256": "da04cdeeb64d6f5c4d48d684b1601114c95d622422a6603bd3a89b58712ad1d2",
+          "row_count": 300,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.776446Z"
+        },
+        {
+          "artifact_id": "wave_2022",
+          "name": "household_welfare_2022.dta",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\household_welfare_2022.dta",
+          "sha256": "ef7052f65a1e822dd4ecc6f7812138483cc5bc036f44ef0ccfed43e51a86d37c",
+          "row_count": 300,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.781723Z"
+        }
+      ],
+      "output_artifacts": [
+        {
+          "artifact_id": "survey_harmonized_panel",
+          "name": "household_panel_raw_diag.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\household_panel_raw_diag.csv",
+          "sha256": "fa8a9b808de6bc0ad29d08e867d0491d3e0f9e7d36e72386a0c08f116302955e",
+          "row_count": 600,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.824076Z"
+        }
+      ],
+      "total_input_rows": 600,
+      "total_output_rows": 600,
+      "unmatched_rows": 0,
+      "dropped_rows": 0,
+      "strict_audit_mode": true,
+      "events": [
+        {
+          "event_id": "PROBE_KS_disposable_income_2018_2022",
+          "module": "survey_harmonizer",
+          "action": "distribution_drift",
+          "severity": "error",
+          "message": "变量 `disposable_income` 在 2018→2022 间发生跨期分布剧烈漂移：KS 统计量 D=1.000（p=1.48e-179），均值由 65,352.10 变为 7.14。",
+          "affected_rows": 600,
+          "details": {
+            "variable": "disposable_income",
+            "probe_type": "distribution_drift",
+            "probe_name": "跨期分布剧烈漂移探针",
+            "wave_pair": "2018 -> 2022",
+            "metric_name": "ks_statistic",
+            "metric_value": 1.0,
+            "recommendation": "分布发生剧烈结构性偏移（KS=1.000, p=1.48e-179），请立即排查 2018/2022 间的计量单位、量表方向、口径变更或极端异常值。"
+          },
+          "timestamp": "2026-12-29T04:08:25.230383Z"
+        },
+        {
+          "event_id": "PROBE_SCALE_disposable_income_2018_2022",
+          "module": "survey_harmonizer",
+          "action": "scale_jump",
+          "severity": "error",
+          "message": "变量 `disposable_income` 在 2018→2022 间中位数由 61,715.26 变为 6.61，量级骤降 9,333.5 倍（接近 1/10,000，极可能为“元 → 万元”口径缩水）。",
+          "affected_rows": 600,
+          "details": {
+            "variable": "disposable_income",
+            "probe_type": "scale_jump",
+            "probe_name": "量级/单位突变探针",
+            "wave_pair": "2018 -> 2022",
+            "metric_name": "median_ratio",
+            "metric_value": 0.000107,
+            "recommendation": "核对 2022 波次原始变量计量单位，如确为量纲差异，建议在 YAML 的 disposable_income.waves.2022 中配置 `scale_factor: 10000`。"
+          },
+          "timestamp": "2026-12-29T04:08:25.230390Z"
+        },
+        {
+          "event_id": "PROBE_MISSING_NEG_household_consumption_2022",
+          "module": "survey_harmonizer",
+          "action": "residual_missing_code",
+          "severity": "error",
+          "message": "变量 `household_consumption` 在 2022 波次清洗后仍残留疑似跳答/拒答负值编码：-9(16条,5.3%)、-8(22条,7.3%)，合计污染 38 条样本（占比 12.7%）。",
+          "affected_rows": 600,
+          "details": {
+            "variable": "household_consumption",
+            "probe_type": "residual_missing_code",
+            "probe_name": "残余特殊缺失编码探针",
+            "wave_pair": "Wave 2022",
+            "metric_name": "residual_missing_ratio",
+            "metric_value": 0.1267,
+            "recommendation": "在 YAML 的 household_consumption.waves.2022 中补充 `missing_codes: [-9, -8]` 将其置空并自动留存审计标记列。"
+          },
+          "timestamp": "2026-12-29T04:08:25.230396Z"
+        },
+        {
+          "event_id": "PROBE_KS_welfare_satisfaction_2018_2022",
+          "module": "survey_harmonizer",
+          "action": "distribution_drift",
+          "severity": "error",
+          "message": "变量 `welfare_satisfaction` 在 2018→2022 间发生跨期分布剧烈漂移：KS 统计量 D=0.563（p=3.27e-44），均值由 3.76 变为 2.24。",
+          "affected_rows": 600,
+          "details": {
+            "variable": "welfare_satisfaction",
+            "probe_type": "distribution_drift",
+            "probe_name": "跨期分布剧烈漂移探针",
+            "wave_pair": "2018 -> 2022",
+            "metric_name": "ks_statistic",
+            "metric_value": 0.5633,
+            "recommendation": "分布发生剧烈结构性偏移（KS=0.563, p=3.27e-44），请立即排查 2018/2022 间的计量单位、量表方向、口径变更或极端异常值。"
+          },
+          "timestamp": "2026-12-29T04:08:25.230402Z"
+        },
+        {
+          "event_id": "PROBE_INVERT_welfare_satisfaction_2018_2022",
+          "module": "survey_harmonizer",
+          "action": "scale_inversion",
+          "severity": "error",
+          "message": "有序量表 `welfare_satisfaction`（1–5）在 2018→2022 间疑似方向反转：偏度由 -0.76 翻转为 +0.84，高端占比由 68.7% 骤降至 12.3%，镜像翻转后 KS 距离由 0.563 降至 0.023。",
+          "affected_rows": 600,
+          "details": {
+            "variable": "welfare_satisfaction",
+            "probe_type": "scale_inversion",
+            "probe_name": "量表方向疑似反转探针",
+            "wave_pair": "2018 -> 2022",
+            "metric_name": "skewness_product",
+            "metric_value": -0.6387,
+            "recommendation": "核对 2018 与 2022 问卷选项顺序（例如 1=非常满意 vs 5=非常满意），如确认反转，建议在 YAML 的 welfare_satisfaction.waves.2022 中配置 `invert_scale: [1, 5]`。"
+          },
+          "timestamp": "2026-12-29T04:08:25.230408Z"
+        },
+        {
+          "event_id": "PROBE_KS_household_consumption_2018_2022",
+          "module": "survey_harmonizer",
+          "action": "distribution_drift",
+          "severity": "info",
+          "message": "变量 `household_consumption` 在 2018→2022 间发生跨期分布轻度偏移：KS 统计量 D=0.167（p=4.69e-04），均值由 37,857.22 变为 33,088.69。",
+          "affected_rows": 600,
+          "details": {
+            "variable": "household_consumption",
+            "probe_type": "distribution_drift",
+            "probe_name": "跨期分布剧烈漂移探针",
+            "wave_pair": "2018 -> 2022",
+            "metric_name": "ks_statistic",
+            "metric_value": 0.1667,
+            "recommendation": "检测到轻度跨期分布偏移（KS=0.167），可能源于正常经济增长或通胀，建议在实证模型中纳入波次固定效应或 CPI 平减。"
+          },
+          "timestamp": "2026-12-29T04:08:25.230414Z"
+        }
+      ],
+      "created_at": "2026-12-29T04:08:25.230420Z"
+    },
+    {
+      "run_id": "survey_harmonizer_e81fc158",
+      "module": "survey_harmonizer",
+      "input_artifacts": [
+        {
+          "artifact_id": "wave_2018",
+          "name": "household_welfare_2018.dta",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\household_welfare_2018.dta",
+          "sha256": "da04cdeeb64d6f5c4d48d684b1601114c95d622422a6603bd3a89b58712ad1d2",
+          "row_count": 300,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.952298Z"
+        },
+        {
+          "artifact_id": "wave_2022",
+          "name": "household_welfare_2022.dta",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\raw_data\\household_welfare_2022.dta",
+          "sha256": "ef7052f65a1e822dd4ecc6f7812138483cc5bc036f44ef0ccfed43e51a86d37c",
+          "row_count": 300,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:24.956724Z"
+        }
+      ],
+      "output_artifacts": [
+        {
+          "artifact_id": "survey_harmonized_panel",
+          "name": "household_panel_clean.csv",
+          "path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\intermediate\\household_panel_clean.csv",
+          "sha256": "48d74cd401fb16d9954a8b28258781eb70d478ca625cda8347b541c35d2a17b0",
+          "row_count": 600,
+          "schema_version": "0.1.0",
+          "created_at": "2026-12-29T04:08:25.004741Z"
+        }
+      ],
+      "total_input_rows": 600,
+      "total_output_rows": 600,
+      "unmatched_rows": 0,
+      "dropped_rows": 0,
+      "strict_audit_mode": true,
+      "events": [],
+      "created_at": "2026-12-29T04:08:25.230440Z"
+    }
+  ],
+  "created_at": "2026-12-29T04:08:24.330455Z"
+}

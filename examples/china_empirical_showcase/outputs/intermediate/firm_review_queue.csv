@@ -1,0 +1,3 @@
+﻿review_id,left_id,left_name,right_id,right_name,composite_score,tfidf_score,brand_score,conflict_reason,recommended_action,decision,reviewer_note
+REV_0001,P06,杭州云帆数据科技有限公司,301902,杭州云帆信息服务有限公司,0.6203,0.334,1.0,行业描述差异(数据科技 vs 信息服务),manual_review,,
+REV_0002,P07,宁波海蓝智能科技有限公司,301903,宁波海蓝电子商贸有限公司,0.6264,0.3475,1.0,行业描述差异(智能科技 vs 电子商贸),manual_review,,

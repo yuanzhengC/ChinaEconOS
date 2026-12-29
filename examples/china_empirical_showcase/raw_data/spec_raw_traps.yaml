@@ -1,0 +1,52 @@
+survey_name: ChinaWelfareShowcase_RawTraps
+description: 原始未修复口径的 2018-2022 家庭福利追踪调查（用于触发三大确定性探针 CRITICAL 告警）
+id_col: hhid
+wave_col: wave
+preserve_missing_flags: true
+
+waves:
+  - wave: 2018
+    path: household_welfare_2018.dta
+  - wave: 2022
+    path: household_welfare_2022.dta
+
+variables:
+  - target_var: disposable_income
+    label: 家庭可支配年收入
+    var_type: continuous
+    unit: 元
+    waves:
+      2018:
+        raw_var: fincome18
+      2022:
+        raw_var: fincome22
+
+  - target_var: welfare_satisfaction
+    label: 家庭福利满意度
+    var_type: ordinal
+    unit: 1-5分(5=非常满意)
+    waves:
+      2018:
+        raw_var: q_welfare18
+      2022:
+        raw_var: q_welfare22
+
+  - target_var: household_consumption
+    label: 家庭年消费支出
+    var_type: continuous
+    unit: 元
+    waves:
+      2018:
+        raw_var: fexp18
+      2022:
+        raw_var: fexp22
+
+  - target_var: household_size
+    label: 家庭常住人口数
+    var_type: continuous
+    unit: 人
+    waves:
+      2018:
+        raw_var: hsize18
+      2022:
+        raw_var: hsize22

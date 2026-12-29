@@ -1,0 +1,51 @@
+{
+  "run_id": "run_china_empirical_showcase",
+  "outputs_dir": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs",
+  "geo_lineage": {
+    "input_rows": 23,
+    "output_rows": 24,
+    "matched_rows": 22,
+    "changed_region_rows": 9,
+    "split_event_rows": 2,
+    "unmatched_or_ambiguous_preserved": 1,
+    "dropped_rows": 0,
+    "spatial_regions": 10,
+    "spatial_nonzero_edges": 90,
+    "spatial_max_row_sum_error": 2.220446049250313e-16
+  },
+  "entity_resolver": {
+    "total_left_records": 9,
+    "tier1_exact_count": 4,
+    "tier2_high_conf_count": 1,
+    "tier3_review_initial": 2,
+    "tier3_approved_after_loop": 1,
+    "tier3_rejected_after_loop": 1,
+    "branch_isolation_count": 1,
+    "cross_province_penalty_count": 1,
+    "dropped_rows": 0
+  },
+  "survey_harmonizer": {
+    "raw_critical_alerts": 5,
+    "fixed_critical_alerts": 0,
+    "fixed_warn_alerts": 0,
+    "total_rows": 600,
+    "balanced_households": 260,
+    "income_mean_2018": 65352.1,
+    "income_mean_2022_fixed": 71396.43,
+    "satisfaction_mean_2018": 3.757,
+    "satisfaction_mean_2022_fixed": 3.763,
+    "dropped_rows": 0
+  },
+  "lineage_compiler": {
+    "step_count": 4,
+    "total_dropped_rows": 0,
+    "stata_do_path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\reproduce_pipeline.do",
+    "stata_do_sha256": "743d8a9457aa2cef4692c2d2b1a5634eb749fc956a5be210ee4c310c09fd1155",
+    "python_py_path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\reproduce_pipeline.py",
+    "python_py_sha256": "077749da827fa969d7e2910add99e6b899330460b3c904c51ec0a7528049aa41",
+    "html_report_path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\audit_report.html",
+    "html_report_sha256": "3b644d7ffc558ef3d6b70f3498bcd0fcd25c59dbbaad9a337e0ae615d46fa013",
+    "manifest_json_path": "C:\\Users\\86150\\Desktop\\ChinaEconOS\\examples\\china_empirical_showcase\\outputs\\reproducibility_manifest.json",
+    "standalone_python_repro_verified": true
+  }
+}

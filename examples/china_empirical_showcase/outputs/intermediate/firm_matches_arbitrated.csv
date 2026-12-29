@@ -1,0 +1,10 @@
+﻿left_id,left_name,left_normalized,right_id,right_name,match_tier,match_status,confidence,tfidf_score,brand_score,conflict_reason,review_id,reviewer_note
+P01,青岛海尔股份有限公司,青岛海尔股份有限公司,600690,海尔智家股份有限公司,tier1_alias,deterministic,0.98,0.1607,1.0,,,
+P02,　宁德时代（中国）新能源科技股份有限公司　,宁德时代(中国)新能源科技股份有限公司,300750,宁德时代(中国)新能源科技股份有限公司,tier1_exact,exact,1.0,1.0,1.0,,,
+P03,隆基股份,隆基股份,601012,隆基绿能科技股份有限公司,tier1_uscc,exact,1.0,0.1274,1.0,,,
+P04,贵州茅台,贵州茅台,600519,贵州茅台酒股份有限公司,tier1_alias,deterministic,0.98,0.8105,1.0,,,
+P05,苏州星河智能装备有限公司,苏州星河智能装备有限公司,688901,苏州星河智能装备科技股份有限公司,tier2_probabilistic,probabilistic,0.95,0.8654,1.0,,,
+P06,杭州云帆数据科技有限公司,杭州云帆数据科技有限公司,301902,杭州云帆信息服务有限公司,tier3_approved,deterministic,1.0,0.334,1.0,行业描述差异(数据科技 vs 信息服务),REV_0001,同城同字号云帆，核验工商更名与经营范围扩展后确认同一实体
+P07,宁波海蓝智能科技有限公司,宁波海蓝智能科技有限公司,,,tier3_rejected,unmatched,0.6264,0.3475,1.0,行业描述差异(智能科技 vs 电子商贸),REV_0002,智能科技与电子商贸主营业务差异显著，核验非同一法人，驳回候选
+P08,中国银行股份有限公司北京分行,中国银行股份有限公司北京分行,,,branch_isolated,unmatched,0.0,1.0,1.0,branch_headquarters_conflict: 禁止将分支机构(北京分行)与总公司合并,,
+P09,陕西宏达科技有限公司,陕西宏达科技有限公司,,,unmatched,unmatched,0.3052,0.456,1.0,cross_province_conflict(陕西 vs 广东),,

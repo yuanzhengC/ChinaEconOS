@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChinaEconOS 数据质量与血缘审计报告 — run_china_empirical_showcase</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --indigo: #4f46e5;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --emerald: #059669;
+      --crimson: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 24px 64px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #312e81 100%);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 28px 34px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hero-eyebrow {
+      font-size: 11.5px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #a5b4fc;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .hero-desc {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      max-width: 720px;
+    }
+    .hero-meta {
+      text-align: right;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .badge-compliant {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .mono {
+      font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin: 22px 0;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--subtle);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .kpi-green { color: var(--emerald); }
+    .kpi-red { color: var(--crimson); }
+    .kpi-amber { color: var(--amber); }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .section-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--indigo);
+    }
+    .engine-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      background: #fcfdff;
+    }
+    .engine-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .engine-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .pill-geo { background: var(--indigo); }
+    .pill-entity { background: var(--teal); }
+    .pill-survey { background: var(--amber); }
+    .pill-custom { background: #475569; }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric-chip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .metric-chip strong {
+      color: var(--ink);
+      margin-left: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      font-size: 11.5px;
+      letter-spacing: 0.2px;
+    }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .sev-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .sev-CRITICAL, .sev-ERROR { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .sev-WARN, .sev-WARNING { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .sev-INFO { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .ok-banner {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+    .rec-text {
+      color: #0369a1;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .sha-cell {
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 11px;
+      color: #334155;
+      word-break: break-all;
+    }
+    .role-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .role-input { background: #e2e8f0; color: #334155; }
+    .role-output { background: #ccfbf1; color: #115e59; }
+    .role-script { background: #e0e7ff; color: #3730a3; }
+    .footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 28px;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部学术标题横幅 -->
+    <header class="hero">
+      <div>
+        <div class="hero-eyebrow">ChinaEconOS · Empirical Data Lineage &amp; Quality Audit Appendix</div>
+        <h1>《区域政策、企业绿色创新与家庭福利》多源脏数据全链路治理</h1>
+        <p class="hero-desc">端到端串联 geo_lineage（2005–2022 县域政策面板对齐 + 空间权重）、entity_resolver（上市公司与绿色专利三阶消歧 + 灰区复核闭环）、survey_harmonizer（2018–2022 家庭福利 .dta 跨期陷阱诊断与 0 告警修复）与 lineage_compiler（Stata .do / 纯 Pandas .py / 离线 HTML 审计报告编译）。</p>
+      </div>
+      <div class="hero-meta">
+        <div class="badge-compliant">✓ 严格审计合规 · dropped_rows == 0</div>
+        <div>Run ID: <span class="mono" style="color:#fff;font-weight:700;">run_china_empirical_showcase</span></div>
+        <div>运行状态: <strong style="color:#a7f3d0;">COMPLETED</strong></div>
+        <div>生成时间: 2026-12-29 04:08:24 UTC</div>
+      </div>
+    </header>
+
+    <!-- 顶部 5 项 KPI 汇总卡片 -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">流水线执行步骤</div>
+        <div class="kpi-value">4</div>
+        <div class="kpi-sub">跨引擎 DAG 节点总数</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">总输入观测样本</div>
+        <div class="kpi-value">1,232</div>
+        <div class="kpi-sub">各步骤原始输入累计行数</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">总输出观测样本</div>
+        <div class="kpi-value">1,233</div>
+        <div class="kpi-sub">经规则对齐后的产出总行数</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">静默丢弃行数 (dropped)</div>
+        <div class="kpi-value kpi-green">0</div>
+        <div class="kpi-sub">✓ 满足严格审计不变量</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">探针与规则告警</div>
+        <div class="kpi-value kpi-red">
+          5 / 5
+        </div>
+        <div class="kpi-sub">CRITICAL / WARN 汇总</div>
+      </div>
+    </section>
+
+    <!-- 内联 SVG 血缘 DAG 流程图 -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">1. 数据血缘有向无环图（End-to-End Data Lineage DAG）</h2>
+        <span class="section-tag">Inline SVG · 离线矢量渲染</span>
+      </div>
+      <svg viewBox="0 0 1080 576" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ChinaEconOS 数据血缘 DAG 图">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+    </marker>
+    <filter id="card-shadow" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="1080" height="576" rx="12" fill="#f8fafc" />
+  <text x="167" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.8">INPUT ARTIFACTS (SHA-256)</text>
+  <text x="540" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#4f46e5" letter-spacing="0.8">CHINAECONOS ENGINE STEPS (DAG)</text>
+  <text x="913" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="0.8">OUTPUT ARTIFACTS (AUDITED)</text>
+  <rect x="370" y="36" width="340" height="100" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="2" filter="url(#card-shadow)" />
+  <rect x="370" y="36" width="8" height="100" rx="4" fill="#4f46e5" />
+  <rect x="388" y="48" width="136" height="20" rx="10" fill="#eef2ff" />
+  <text x="398" y="62" font-size="11" font-weight="700" fill="#4f46e5">STEP 1 · geo_lineage</text>
+  <rect x="592" y="48" width="106" height="20" rx="10" fill="#ecfdf5" />
+  <text x="645" y="62" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">dropped = 0</text>
+  <text x="390" y="92" font-size="13" font-weight="700" fill="#0f172a">行政区划跨年面板对齐（2022基准口径）</text>
+  <text x="390" y="116" font-size="11.5" fill="#475569">输入 23 行 → 输出 24 行  ·  告警 2 项</text>
+  <rect x="24" y="53.0" width="286" height="66" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="71.0" font-size="11.5" font-weight="600" fill="#1e293b">county_policy_panel.csv</text>
+  <text x="36" y="88.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">23 行 · sha256:eddc78739db7</text>
+  <path d="M 310 86.0 C 340 86.0, 340 86.0, 368 86.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="770" y="36.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.4" />
+  <text x="782" y="54.0" font-size="11.5" font-weight="600" fill="#0f172a">county_panel_aligned_2022…</text>
+  <text x="782" y="71.0" font-size="10" fill="#0f766e" font-family="Consolas, monospace">24 行 · sha256:6ac805029bb3</text>
+  <path d="M 710 86.0 C 740 86.0, 740 58.0, 768 58.0" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="770" y="92.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.4" />
+  <text x="782" y="110.0" font-size="11.5" font-weight="600" fill="#0f172a">county_crosswalk_2022.csv</text>
+  <text x="782" y="127.0" font-size="10" fill="#0f766e" font-family="Consolas, monospace">27 行 · sha256:67d64b9f28da</text>
+  <path d="M 710 86.0 C 740 86.0, 740 114.0, 768 114.0" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="370" y="168" width="340" height="100" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="2" filter="url(#card-shadow)" />
+  <rect x="370" y="168" width="8" height="100" rx="4" fill="#0d9488" />
+  <rect x="388" y="180" width="136" height="20" rx="10" fill="#f0fdfa" />
+  <text x="398" y="194" font-size="11" font-weight="700" fill="#0d9488">STEP 2 · entity_resolver</text>
+  <rect x="592" y="180" width="106" height="20" rx="10" fill="#ecfdf5" />
+  <text x="645" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">dropped = 0</text>
+  <text x="390" y="224" font-size="13" font-weight="700" fill="#0f172a">中文企业多源实体三级消歧与分支隔离</text>
+  <text x="390" y="248" font-size="11.5" fill="#475569">输入 9 行 → 输出 9 行  ·  告警 3 项</text>
+  <line x1="540.0" y1="136" x2="540.0" y2="166" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-indigo)" />
+  <rect x="24" y="168.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="186.0" font-size="11.5" font-weight="600" fill="#1e293b">listed_green_patents.csv</text>
+  <text x="36" y="203.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">9 行 · sha256:648bf99048af</text>
+  <path d="M 310 190.0 C 340 190.0, 340 218.0, 368 218.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="24" y="224.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="242.0" font-size="11.5" font-weight="600" fill="#1e293b">csmar_firms_reference.csv</text>
+  <text x="36" y="259.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">9 行 · sha256:a7b5255f9ee6</text>
+  <path d="M 310 246.0 C 340 246.0, 340 218.0, 368 218.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="770" y="168.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.4" />
+  <text x="782" y="186.0" font-size="11.5" font-weight="600" fill="#0f172a">firm_matches_raw.csv</text>
+  <text x="782" y="203.0" font-size="10" fill="#0f766e" font-family="Consolas, monospace">9 行 · sha256:1c166165896b</text>
+  <path d="M 710 218.0 C 740 218.0, 740 190.0, 768 190.0" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="770" y="224.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.4" />
+  <text x="782" y="242.0" font-size="11.5" font-weight="600" fill="#0f172a">firm_review_queue.csv</text>
+  <text x="782" y="259.0" font-size="10" fill="#0f766e" font-family="Consolas, monospace">2 行 · sha256:9cb9347bd3e3</text>
+  <path d="M 710 218.0 C 740 218.0, 740 246.0, 768 246.0" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="370" y="300" width="340" height="100" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2" filter="url(#card-shadow)" />
+  <rect x="370" y="300" width="8" height="100" rx="4" fill="#d97706" />
+  <rect x="388" y="312" width="136" height="20" rx="10" fill="#fffbeb" />
+  <text x="398" y="326" font-size="11" font-weight="700" fill="#d97706">STEP 3 · survey_harmonizer</text>
+  <rect x="592" y="312" width="106" height="20" rx="10" fill="#ecfdf5" />
+  <text x="645" y="326" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">dropped = 0</text>
+  <text x="390" y="356" font-size="13" font-weight="700" fill="#0f172a">微观追踪调查跨波次语义对齐与探针诊断（ChinaW…</text>
+  <text x="390" y="380" font-size="11.5" fill="#475569">输入 600 行 → 输出 600 行  ·  告警 6 项</text>
+  <line x1="540.0" y1="268" x2="540.0" y2="298" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-indigo)" />
+  <rect x="24" y="300.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="318.0" font-size="11.5" font-weight="600" fill="#1e293b">household_welfare_2018.dta</text>
+  <text x="36" y="335.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">300 行 · sha256:da04cdeeb64d</text>
+  <path d="M 310 322.0 C 340 322.0, 340 350.0, 368 350.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="24" y="356.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="374.0" font-size="11.5" font-weight="600" fill="#1e293b">household_welfare_2022.dta</text>
+  <text x="36" y="391.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">300 行 · sha256:ef7052f65a1e</text>
+  <path d="M 310 378.0 C 340 378.0, 340 350.0, 368 350.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="770" y="317.0" width="286" height="66" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.4" />
+  <text x="782" y="335.0" font-size="11.5" font-weight="600" fill="#0f172a">household_panel_raw_diag.…</text>
+  <text x="782" y="352.0" font-size="10" fill="#0f766e" font-family="Consolas, monospace">600 行 · sha256:fa8a9b808de6</text>
+  <path d="M 710 350.0 C 740 350.0, 740 350.0, 768 350.0" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="370" y="432" width="340" height="100" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="2" filter="url(#card-shadow)" />
+  <rect x="370" y="432" width="8" height="100" rx="4" fill="#d97706" />
+  <rect x="388" y="444" width="136" height="20" rx="10" fill="#fffbeb" />
+  <text x="398" y="458" font-size="11" font-weight="700" fill="#d97706">STEP 4 · survey_harmonizer</text>
+  <rect x="592" y="444" width="106" height="20" rx="10" fill="#ecfdf5" />
+  <text x="645" y="458" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">dropped = 0</text>
+  <text x="390" y="488" font-size="13" font-weight="700" fill="#0f172a">微观追踪调查跨波次语义对齐与探针诊断（ChinaW…</text>
+  <text x="390" y="512" font-size="11.5" fill="#475569">输入 600 行 → 输出 600 行  ·  告警 0 项</text>
+  <line x1="540.0" y1="400" x2="540.0" y2="430" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-indigo)" />
+  <rect x="24" y="432.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="450.0" font-size="11.5" font-weight="600" fill="#1e293b">household_welfare_2018.dta</text>
+  <text x="36" y="467.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">300 行 · sha256:da04cdeeb64d</text>
+  <path d="M 310 454.0 C 340 454.0, 340 482.0, 368 482.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="24" y="488.0" width="286" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="36" y="506.0" font-size="11.5" font-weight="600" fill="#1e293b">household_welfare_2022.dta</text>
+  <text x="36" y="523.0" font-size="10" fill="#64748b" font-family="Consolas, monospace">300 行 · sha256:ef7052f65a1e</text>
+  <path d="M 310 510.0 C 340 510.0, 340 482.0, 368 482.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+  <rect x="770" y="449.0" width="286" height="66" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.4" />
+  <text x="782" y="467.0" font-size="11.5" font-weight="600" fill="#0f172a">household_panel_clean.csv</text>
+  <text x="782" y="484.0" font-size="10" fill="#0f766e" font-family="Consolas, monospace">600 行 · sha256:48d74cd401fb</text>
+  <path d="M 710 482.0 C 740 482.0, 740 482.0, 768 482.0" fill="none" stroke="#0d9488" stroke-width="1.6" marker-end="url(#arrow-slate)" />
+</svg>
+    </section>
+
+    <!-- 内联 SVG 步骤匹配率与质量柱状图 -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">2. 各引擎数据匹配率与质量健康度可视化</h2>
+        <span class="section-tag">Deterministic Quality Metrics</span>
+      </div>
+      <svg viewBox="0 0 1080 412" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="步骤匹配与质量指标柱状图">
+  <rect x="0" y="0" width="1080" height="412" rx="12" fill="#ffffff" />
+  <text x="360" y="40" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 1 · geo_lineage 区划匹配率</text>
+  <rect x="376" y="28" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="28" width="430.4" height="16" rx="8" fill="#4f46e5" />
+  <text x="842" y="40" font-size="11.5" font-weight="600" fill="#334155">95.7% (22/23)</text>
+  <text x="360" y="86" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 1 · geo_lineage 样本完整留存率</text>
+  <rect x="376" y="74" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="74" width="450.0" height="16" rx="8" fill="#10b981" />
+  <text x="842" y="86" font-size="11.5" font-weight="600" fill="#334155">100.0% (dropped=0)</text>
+  <text x="360" y="132" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 2 · entity_resolver 自动高置信命中率 (…</text>
+  <rect x="376" y="120" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="120" width="250.0" height="16" rx="8" fill="#0d9488" />
+  <text x="842" y="132" font-size="11.5" font-weight="600" fill="#334155">55.6% (T1=4, T2=1)</text>
+  <text x="360" y="178" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 2 · entity_resolver Tier 3 灰区复…</text>
+  <rect x="376" y="166" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="166" width="100.0" height="16" rx="8" fill="#f59e0b" />
+  <text x="842" y="178" font-size="11.5" font-weight="600" fill="#334155">22.2% (2 条待复核 · 分支隔离=1)</text>
+  <text x="360" y="224" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 3 · survey_harmonizer 跨期平衡个体占比</text>
+  <rect x="376" y="212" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="212" width="344.1" height="16" rx="8" fill="#d97706" />
+  <text x="842" y="224" font-size="11.5" font-weight="600" fill="#334155">76.5% (260/340 户)</text>
+  <text x="360" y="270" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 3 · survey_harmonizer 四大探针健康度</text>
+  <rect x="376" y="258" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="258" width="67.5" height="16" rx="8" fill="#ef4444" />
+  <text x="842" y="270" font-size="11.5" font-weight="600" fill="#334155">15分 (CRITICAL=5, WARN=0)</text>
+  <text x="360" y="316" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 4 · survey_harmonizer 跨期平衡个体占比</text>
+  <rect x="376" y="304" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="304" width="344.1" height="16" rx="8" fill="#d97706" />
+  <text x="842" y="316" font-size="11.5" font-weight="600" fill="#334155">76.5% (260/340 户)</text>
+  <text x="360" y="362" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Step 4 · survey_harmonizer 四大探针健康度</text>
+  <rect x="376" y="350" width="450" height="16" rx="8" fill="#f1f5f9" />
+  <rect x="376" y="350" width="450.0" height="16" rx="8" fill="#10b981" />
+  <text x="842" y="362" font-size="11.5" font-weight="600" fill="#334155">100分 (CRITICAL=0, WARN=0)</text>
+</svg>
+    </section>
+
+    <!-- 分引擎审计详情区 -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">3. 分引擎清洗规则与异常审计明细</h2>
+        <span class="section-tag">4 个执行模块</span>
+      </div>
+
+      <div class="engine-card">
+        <div class="engine-header">
+          <div>
+            <span class="engine-pill pill-geo">
+              Step 1 · geo_lineage
+            </span>
+            <strong style="margin-left:8px;font-size:15px;">行政区划跨年面板对齐（2022基准口径）</strong>
+          </div>
+          <span class="mono" style="font-size:11.5px;color:#64748b;">geo_lineage_e1591070</span>
+        </div>
+
+          <div class="metrics-strip">
+            <div class="metric-chip">目标基准年<strong>2022</strong></div>
+            <div class="metric-chip">匹配率<strong>95.7%</strong></div>
+            <div class="metric-chip">涉及历史变迁行<strong>9</strong></div>
+            <div class="metric-chip">一拆多 (1-to-N) 行<strong>2</strong></div>
+            <div class="metric-chip">一拆多策略<strong>proportional</strong></div>
+            <div class="metric-chip">未匹配保留行<strong>1</strong></div>
+          </div>
+          <div style="font-size:12.5px;font-weight:700;color:#334155;margin-top:6px;">一拆多行政区划拆分明细与权重守恒核验：</div>
+          <table>
+            <thead>
+              <tr>
+                <th>原行号</th>
+                <th>源区划代码与名称</th>
+                <th>年份</th>
+                <th>拆分目标区划</th>
+                <th class="num">权重和</th>
+                <th>执行策略</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">#0</td>
+                <td><span class="mono">341400</span> 巢湖市</td>
+                <td>2005</td>
+                <td>340100 合肥市；340200 芜湖市；340500 马鞍山市</td>
+                <td class="num"><strong>1.00</strong></td>
+                <td>proportional</td>
+              </tr>
+              <tr>
+                <td class="mono">#1</td>
+                <td><span class="mono">341400</span> 巢湖市</td>
+                <td>2010</td>
+                <td>340100 合肥市；340200 芜湖市；340500 马鞍山市</td>
+                <td class="num"><strong>1.00</strong></td>
+                <td>proportional</td>
+              </tr>
+            </tbody>
+          </table>
+
+
+        <!-- 告警与探针诊断子块 -->
+        <div style="margin-top:12px;">
+          <div style="font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:4px;">告警与诊断明细（2 条）：</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:92px;">级别</th>
+                <th style="width:150px;">探针 / 规则</th>
+                <th>异常诊断说明与可执行修复建议</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="sev-badge sev-WARNING">WARNING</span></td>
+                <td><strong>split_policy_proportional</strong></td>
+                <td>
+                  <div>检测到 2 条记录涉及一拆多（1-to-N）行政区划拆分，已按策略 &#39;proportional&#39; 显式处理并入账告警明细。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-WARNING">WARNING</span></td>
+                <td><strong>unmatched_preserved</strong></td>
+                <td>
+                  <div>存在 1 条未匹配或存在同名歧义的记录，已完整保留至 unmatched_df 与对齐输出（禁止静默丢弃）。</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="engine-header">
+          <div>
+            <span class="engine-pill pill-entity">
+              Step 2 · entity_resolver
+            </span>
+            <strong style="margin-left:8px;font-size:15px;">中文企业多源实体三级消歧与分支隔离</strong>
+          </div>
+          <span class="mono" style="font-size:11.5px;color:#64748b;">entity_resolver_d428e90c</span>
+        </div>
+
+          <div class="metrics-strip">
+            <div class="metric-chip">左/右表样本<strong>9 / 9</strong></div>
+            <div class="metric-chip">Tier 1 确定性命中<strong>4</strong></div>
+            <div class="metric-chip">Tier 2 高置信匹配<strong>1</strong></div>
+            <div class="metric-chip">Tier 3 灰区复核<strong>2</strong></div>
+            <div class="metric-chip">分支机构硬隔离<strong>1</strong></div>
+            <div class="metric-chip">跨省同名惩罚<strong>1</strong></div>
+          </div>
+          <div style="font-size:12.5px;font-weight:700;color:#334155;margin-top:6px;">Tier 3 灰区复核队列样本预览（<code>review_queue.csv</code>）：</div>
+          <table>
+            <thead>
+              <tr>
+                <th>复核编号</th>
+                <th>左表企业名</th>
+                <th>候选右表企业名</th>
+                <th class="num">综合得分</th>
+                <th>冲突与复核原因</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">REV_0001</td>
+                <td>杭州云帆数据科技有限公司</td>
+                <td>杭州云帆信息服务有限公司</td>
+                <td class="num"><strong>0.62</strong></td>
+                <td>行业描述差异(数据科技 vs 信息服务)</td>
+              </tr>
+              <tr>
+                <td class="mono">REV_0002</td>
+                <td>宁波海蓝智能科技有限公司</td>
+                <td>宁波海蓝电子商贸有限公司</td>
+                <td class="num"><strong>0.63</strong></td>
+                <td>行业描述差异(智能科技 vs 电子商贸)</td>
+              </tr>
+            </tbody>
+          </table>
+
+
+        <!-- 告警与探针诊断子块 -->
+        <div style="margin-top:12px;">
+          <div style="font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:4px;">告警与诊断明细（3 条）：</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:92px;">级别</th>
+                <th style="width:150px;">探针 / 规则</th>
+                <th>异常诊断说明与可执行修复建议</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="sev-badge sev-WARNING">WARNING</span></td>
+                <td><strong>branch_isolation_guard</strong></td>
+                <td>
+                  <div>触发 1 次总公司/分支机构硬隔离预警，已阻断错误归并。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-WARNING">WARNING</span></td>
+                <td><strong>cross_province_penalty</strong></td>
+                <td>
+                  <div>触发 1 次跨省同名企业冲突惩罚，防止异地同名误配。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-WARNING">WARNING</span></td>
+                <td><strong>review_queue_emitted</strong></td>
+                <td>
+                  <div>已输出 2 条灰区样本至 review_queue.csv，等待人工或 Agent 仲裁闭环。</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="engine-header">
+          <div>
+            <span class="engine-pill pill-survey">
+              Step 3 · survey_harmonizer
+            </span>
+            <strong style="margin-left:8px;font-size:15px;">微观追踪调查跨波次语义对齐与探针诊断（ChinaWelfareShowcase_RawTraps）</strong>
+          </div>
+          <span class="mono" style="font-size:11.5px;color:#64748b;">survey_harmonizer_b19448c7</span>
+        </div>
+
+          <div class="metrics-strip">
+            <div class="metric-chip">调查项目<strong>ChinaWelfareShowcase_RawTraps</strong></div>
+            <div class="metric-chip">对齐波次<strong>2018, 2022</strong></div>
+            <div class="metric-chip">不重复个体 / 全波次平衡<strong>340 / 260</strong></div>
+            <div class="metric-chip">CRITICAL 告警<strong>5</strong></div>
+            <div class="metric-chip">WARN 告警<strong>0</strong></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>统一变量</th>
+                <th>波次</th>
+                <th>原始变量</th>
+                <th class="num">非空 (前→后)</th>
+                <th class="num">特殊缺失置空</th>
+                <th class="num">清洗后均值</th>
+                <th>应用规则</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>disposable_income</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">fincome18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">65,352.10</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>welfare_satisfaction</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">q_welfare18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.76</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>household_consumption</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">fexp18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">37,857.22</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>household_size</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">hsize18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.17</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>disposable_income</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">fincome22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">7.14</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>welfare_satisfaction</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">q_welfare22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">2.24</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>household_consumption</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">fexp22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">33,088.69</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>household_size</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">hsize22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.23</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+            </tbody>
+          </table>
+
+        <!-- 告警与探针诊断子块 -->
+        <div style="margin-top:12px;">
+          <div style="font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:4px;">告警与诊断明细（6 条）：</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:92px;">级别</th>
+                <th style="width:150px;">探针 / 规则</th>
+                <th>异常诊断说明与可执行修复建议</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="sev-badge sev-CRITICAL">CRITICAL</span></td>
+                <td><strong>跨期分布剧烈漂移探针</strong><div class="mono" style="font-size:11px;color:#64748b;">disposable_income (2018 -&gt; 2022)</div></td>
+                <td>
+                  <div>变量 `disposable_income` 在 2018→2022 间发生跨期分布剧烈漂移：KS 统计量 D=1.000（p=1.48e-179），均值由 65,352.10 变为 7.14。</div>
+                  <div class="rec-text"><strong>修复建议：</strong>分布发生剧烈结构性偏移（KS=1.000, p=1.48e-179），请立即排查 2018/2022 间的计量单位、量表方向、口径变更或极端异常值。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-CRITICAL">CRITICAL</span></td>
+                <td><strong>量级/单位突变探针</strong><div class="mono" style="font-size:11px;color:#64748b;">disposable_income (2018 -&gt; 2022)</div></td>
+                <td>
+                  <div>变量 `disposable_income` 在 2018→2022 间中位数由 61,715.26 变为 6.61，量级骤降 9,333.5 倍（接近 1/10,000，极可能为“元 → 万元”口径缩水）。</div>
+                  <div class="rec-text"><strong>修复建议：</strong>核对 2022 波次原始变量计量单位，如确为量纲差异，建议在 YAML 的 disposable_income.waves.2022 中配置 `scale_factor: 10000`。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-CRITICAL">CRITICAL</span></td>
+                <td><strong>残余特殊缺失编码探针</strong><div class="mono" style="font-size:11px;color:#64748b;">household_consumption (Wave 2022)</div></td>
+                <td>
+                  <div>变量 `household_consumption` 在 2022 波次清洗后仍残留疑似跳答/拒答负值编码：-9(16条,5.3%)、-8(22条,7.3%)，合计污染 38 条样本（占比 12.7%）。</div>
+                  <div class="rec-text"><strong>修复建议：</strong>在 YAML 的 household_consumption.waves.2022 中补充 `missing_codes: [-9, -8]` 将其置空并自动留存审计标记列。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-CRITICAL">CRITICAL</span></td>
+                <td><strong>跨期分布剧烈漂移探针</strong><div class="mono" style="font-size:11px;color:#64748b;">welfare_satisfaction (2018 -&gt; 2022)</div></td>
+                <td>
+                  <div>变量 `welfare_satisfaction` 在 2018→2022 间发生跨期分布剧烈漂移：KS 统计量 D=0.563（p=3.27e-44），均值由 3.76 变为 2.24。</div>
+                  <div class="rec-text"><strong>修复建议：</strong>分布发生剧烈结构性偏移（KS=0.563, p=3.27e-44），请立即排查 2018/2022 间的计量单位、量表方向、口径变更或极端异常值。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-CRITICAL">CRITICAL</span></td>
+                <td><strong>量表方向疑似反转探针</strong><div class="mono" style="font-size:11px;color:#64748b;">welfare_satisfaction (2018 -&gt; 2022)</div></td>
+                <td>
+                  <div>有序量表 `welfare_satisfaction`（1–5）在 2018→2022 间疑似方向反转：偏度由 -0.76 翻转为 +0.84，高端占比由 68.7% 骤降至 12.3%，镜像翻转后 KS 距离由 0.563 降至 0.023。</div>
+                  <div class="rec-text"><strong>修复建议：</strong>核对 2018 与 2022 问卷选项顺序（例如 1=非常满意 vs 5=非常满意），如确认反转，建议在 YAML 的 welfare_satisfaction.waves.2022 中配置 `invert_scale: [1, 5]`。</div>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="sev-badge sev-INFO">INFO</span></td>
+                <td><strong>跨期分布剧烈漂移探针</strong><div class="mono" style="font-size:11px;color:#64748b;">household_consumption (2018 -&gt; 2022)</div></td>
+                <td>
+                  <div>变量 `household_consumption` 在 2018→2022 间发生跨期分布轻度偏移：KS 统计量 D=0.167（p=4.69e-04），均值由 37,857.22 变为 33,088.69。</div>
+                  <div class="rec-text"><strong>修复建议：</strong>检测到轻度跨期分布偏移（KS=0.167），可能源于正常经济增长或通胀，建议在实证模型中纳入波次固定效应或 CPI 平减。</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="engine-header">
+          <div>
+            <span class="engine-pill pill-survey">
+              Step 4 · survey_harmonizer
+            </span>
+            <strong style="margin-left:8px;font-size:15px;">微观追踪调查跨波次语义对齐与探针诊断（ChinaWelfareShowcase_CleanFixed）</strong>
+          </div>
+          <span class="mono" style="font-size:11.5px;color:#64748b;">survey_harmonizer_e81fc158</span>
+        </div>
+
+          <div class="metrics-strip">
+            <div class="metric-chip">调查项目<strong>ChinaWelfareShowcase_CleanFixed</strong></div>
+            <div class="metric-chip">对齐波次<strong>2018, 2022</strong></div>
+            <div class="metric-chip">不重复个体 / 全波次平衡<strong>340 / 260</strong></div>
+            <div class="metric-chip">CRITICAL 告警<strong>0</strong></div>
+            <div class="metric-chip">WARN 告警<strong>0</strong></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>统一变量</th>
+                <th>波次</th>
+                <th>原始变量</th>
+                <th class="num">非空 (前→后)</th>
+                <th class="num">特殊缺失置空</th>
+                <th class="num">清洗后均值</th>
+                <th>应用规则</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>disposable_income</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">fincome18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">65,352.10</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>welfare_satisfaction</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">q_welfare18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.76</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>household_consumption</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">fexp18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">37,857.22</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>household_size</strong></td>
+                <td class="mono">2018</td>
+                <td class="mono">hsize18</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.17</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+              <tr>
+                <td><strong>disposable_income</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">fincome22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">71,396.43</td>
+                <td class="mono" style="font-size:11px;">scale_factor(x10000)</td>
+              </tr>
+              <tr>
+                <td><strong>welfare_satisfaction</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">q_welfare22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.76</td>
+                <td class="mono" style="font-size:11px;">invert_scale([1, 5])</td>
+              </tr>
+              <tr>
+                <td><strong>household_consumption</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">fexp22</td>
+                <td class="num">300 → 262</td>
+                <td class="num">38</td>
+                <td class="num">37,889.04</td>
+                <td class="mono" style="font-size:11px;">missing_codes([-8, -9])</td>
+              </tr>
+              <tr>
+                <td><strong>household_size</strong></td>
+                <td class="mono">2022</td>
+                <td class="mono">hsize22</td>
+                <td class="num">300 → 300</td>
+                <td class="num">0</td>
+                <td class="num">3.23</td>
+                <td class="mono" style="font-size:11px;">identity</td>
+              </tr>
+            </tbody>
+          </table>
+
+        <!-- 告警与探针诊断子块 -->
+        <div class="ok-banner">✓ 本步骤未检出异常告警，全部确定性校验规则通过。</div>
+      </div>
+    </section>
+
+    <!-- 底部 SHA-256 学术可复现性指纹清单 -->
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">4. SHA-256 学术可复现性指纹清单（Replication Fingerprint Manifest）</h2>
+        <span class="section-tag">SHA-256 Verified</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:86px;">类型</th>
+            <th>制品 / 脚本名称</th>
+            <th class="num" style="width:90px;">行数</th>
+            <th>64 位 SHA-256 校验指纹</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="role-tag role-input">输入数据</span></td>
+            <td>
+              <strong>county_policy_panel.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\raw_data\county_policy_panel.csv</div>
+            </td>
+            <td class="num">23</td>
+            <td class="sha-cell">eddc78739db7166cfd2ab4291ee833998b706e3d0967c6b1c9effe2d2931be22</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-output">输出产物</span></td>
+            <td>
+              <strong>county_panel_aligned_2022.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\intermediate\county_panel_aligned_2022.csv</div>
+            </td>
+            <td class="num">24</td>
+            <td class="sha-cell">6ac805029bb3f8a7ec2243bbaf91bd9fa1f413feab364929ebd5ad0f3974a9ec</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-output">输出产物</span></td>
+            <td>
+              <strong>county_crosswalk_2022.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\intermediate\county_crosswalk_2022.csv</div>
+            </td>
+            <td class="num">27</td>
+            <td class="sha-cell">67d64b9f28da35b5eaf30b724efaa0b5f0e8156e51a0ff1852efa3215685842b</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-input">输入数据</span></td>
+            <td>
+              <strong>listed_green_patents.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\raw_data\listed_green_patents.csv</div>
+            </td>
+            <td class="num">9</td>
+            <td class="sha-cell">648bf99048afcd6e44a6e1aa6a5d95c2635d7534105d73867ab696e2252127f4</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-input">输入数据</span></td>
+            <td>
+              <strong>csmar_firms_reference.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\raw_data\csmar_firms_reference.csv</div>
+            </td>
+            <td class="num">9</td>
+            <td class="sha-cell">a7b5255f9ee66748f4d06d9e8fa17a2bbb0f61605346f20fd4900472111aef18</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-output">输出产物</span></td>
+            <td>
+              <strong>firm_matches_raw.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\intermediate\firm_matches_raw.csv</div>
+            </td>
+            <td class="num">9</td>
+            <td class="sha-cell">1c166165896bf58f481b2e2ecb9a41bea6794e1c6780bf15590c52b4a47af857</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-output">输出产物</span></td>
+            <td>
+              <strong>firm_review_queue.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\intermediate\firm_review_queue.csv</div>
+            </td>
+            <td class="num">2</td>
+            <td class="sha-cell">9cb9347bd3e35206db3b8077eaa6aaef2bed5c976b28fdf1755d75c7de32992b</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-input">输入数据</span></td>
+            <td>
+              <strong>household_welfare_2018.dta</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\raw_data\household_welfare_2018.dta</div>
+            </td>
+            <td class="num">300</td>
+            <td class="sha-cell">da04cdeeb64d6f5c4d48d684b1601114c95d622422a6603bd3a89b58712ad1d2</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-input">输入数据</span></td>
+            <td>
+              <strong>household_welfare_2022.dta</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\raw_data\household_welfare_2022.dta</div>
+            </td>
+            <td class="num">300</td>
+            <td class="sha-cell">ef7052f65a1e822dd4ecc6f7812138483cc5bc036f44ef0ccfed43e51a86d37c</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-output">输出产物</span></td>
+            <td>
+              <strong>household_panel_raw_diag.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\intermediate\household_panel_raw_diag.csv</div>
+            </td>
+            <td class="num">600</td>
+            <td class="sha-cell">fa8a9b808de6bc0ad29d08e867d0491d3e0f9e7d36e72386a0c08f116302955e</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-output">输出产物</span></td>
+            <td>
+              <strong>household_panel_clean.csv</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\intermediate\household_panel_clean.csv</div>
+            </td>
+            <td class="num">600</td>
+            <td class="sha-cell">48d74cd401fb16d9954a8b28258781eb70d478ca625cda8347b541c35d2a17b0</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-script">复现脚本</span></td>
+            <td>
+              <strong>reproduce_pipeline.do</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\reproduce_pipeline.do</div>
+            </td>
+            <td class="num">315</td>
+            <td class="sha-cell">743d8a9457aa2cef4692c2d2b1a5634eb749fc956a5be210ee4c310c09fd1155</td>
+          </tr>
+          <tr>
+            <td><span class="role-tag role-script">复现脚本</span></td>
+            <td>
+              <strong>reproduce_pipeline.py</strong>
+              <div class="mono" style="font-size:10.5px;color:#64748b;">C:\Users\86150\Desktop\ChinaEconOS\examples\china_empirical_showcase\outputs\reproduce_pipeline.py</div>
+            </td>
+            <td class="num">426</td>
+            <td class="sha-cell">077749da827fa969d7e2910add99e6b899330460b3c904c51ec0a7528049aa41</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer">
+      Generated by <strong>ChinaEconOS · lineage_compiler</strong> · 确定性优先 · 全链路可审计 · 严禁静默丢弃数据（<code>dropped_rows == 0</code>）
+    </footer>
+  </div>
+</body>
+</html>

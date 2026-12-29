@@ -131,4 +131,27 @@
   - `.venv\Scripts\python.exe scripts/capture_artifact.py capture-cli "chinaecon mcp status" --output docs/screenshots/06_mcp_skills_overview.png --title "ChinaEconOS AI 原生接入层 — FastMCP (8 Tools) · Domain Skills · Slash Workflows" --width 138` → 生成 2x 真彩色高清 PNG（1,186,542 bytes）并经视觉核验无截断、无乱码
 - **可视化产物**：
   - `docs/screenshots/06_mcp_skills_overview.png`
-- **Git 状态**：已完成全部开发与验证，按用户要求等待确认后执行 Phase 5 `git add / commit / push`。
+- **Git 状态**：已对 `.agents/mcp_config.json` 与 `docs/MCP_SETUP.md` 完成开源可移植路径脱敏，提交（`4203ad4`：`feat(ai): implement FastMCP 8-tool server, domain skills, and slash workflows`）并切换 `http.version=HTTP/1.1` 成功推送至 `origin main`。
+
+---
+
+### [2026-12-29] Phase 6 — 端到端中国经管实证大案例、1080p 自动录屏、旗舰 README 与课程作业三大部分打包
+- **目标**：构建串联全部四大引擎的中国经管实证综合大案例并验证独立 Python 复现；生成 Stata `.do` 高清语法高亮预览图与 60–90 秒 1080p 流畅演示视频；编写严格符合课程作业“三大部分”规范的一键打包与相对路径自检脚本；升级旗舰级 `README.md` 并完成全量测试验收。
+- **关键变更**：
+  - **综合实证大案例 (`examples/china_empirical_showcase/`)**：新增 `generate_dirty_research_data.py` 与 `run_showcase.py`，模拟《区域政策、企业绿色创新与家庭福利——多源脏数据全链路治理》，一次性联动 `geo_lineage`（2005–2022 县域对齐 + 10×10 空间权重）、`entity_resolver`（三阶消歧 + 总分公司硬隔离 + 跨省同名惩罚 + `apply_review_decisions` 闭环）、`survey_harmonizer`（600 行 260 平衡户 `.dta` 陷阱诊断 5 CRITICAL → 修复后 0 告警）与 `lineage_compiler`（导出 `.do`/`.py`/HTML 报告且独立 `subprocess` 复现验证 100% 通过）；
+  - **Stata 预览图与 1080p 自动录屏 (`scripts/record_demo.py`)**：生成 `docs/screenshots/07_stata_do_preview.png` 并用 Playwright 录制 1920×1080、25 fps、时长 **81.36 秒** 的流畅演示视频 `docs/demo/ChinaEconOS_demo.webm`（31.76 MB，涵盖封面卡 → 4 核心模块截图展播 → 实时滚动 `audit_report.html` → Stata `.do` 脚本 → 总结封底卡）；
+  - **课程作业三大部分一键打包 (`scripts/package_submission.py`)**：支持 `--student-id` 与 `--name` 参数组装 `项目说明文档.md`（严格 5 大章节，全部指标源自真实运行快照与日志）、`项目相关文件/`（严格排除 `.venv`/`.git`/`__pycache__`/`*.duckdb`）与 `项目演示材料/`（7 张高清截图 + 演示视频 + HTML 审计报告 + `.do`/`.py`），内置全部相对路径链接非空自检断言；
+  - **旗舰 README 与测试**：升级 `README.md` 并新增 `tests/test_showcase_and_packaging.py`。
+- **关键排错留痕**：
+  1. **GitHub 推送大截图遭遇 HTTP 408 超时**：Phase 5 推送 `4203ad4` 时默认 HTTP/2 上传侧带断连，使用 `git -c http.version=HTTP/1.1 -c http.postBuffer=524288000 push origin main` 后 2 秒内稳定推送成功；
+  2. **本机 `ffmpeg` 编码器检测与 `.webm` 优雅降级**：检测到 Playwright 缓存的 `ffmpeg-win64.exe` 仅内置 `libvpx-vp9` 而无 H.264/MP4 编码器，`record_demo.py` 自动保留原生 1080p VP9 高清 `docs/demo/ChinaEconOS_demo.webm`，`package_submission.py` 自动适配视频扩展名并完成链接自检；
+  3. **`package_submission.py` f-string 大括号转义修复**：在生成 `项目说明文档.md` 模板时及时捕获日志引文中 `{'name': ...}` 与 `${workspaceFolder}` 的单大括号格式冲突，双写转义并通过完整试跑与单元测试。
+- **验证命令与结果**：
+  - `.venv\Scripts\python.exe examples/china_empirical_showcase/run_showcase.py` → 4 大引擎全流程 `dropped_rows == 0`，独立 `reproduce_pipeline.py` 子进程复现 100% 通过
+  - `.venv\Scripts\python.exe scripts/record_demo.py` → 生成 `07_stata_do_preview.png` 与 `docs/demo/ChinaEconOS_demo.webm`（1920×1080, 01:21.36, 31.76 MB）
+  - `.venv\Scripts\python.exe scripts/package_submission.py --student-id 20260000 --name 你的姓名` → 104 文件 / 38.17 MB，**12/12 相对路径引用自检通过**，零 `.venv`/`.git`/`__pycache__`/`.duckdb` 残留
+  - `.venv\Scripts\python.exe -m pytest` → **27 passed in 12.85s**
+- **可视化产物**：
+  - `docs/screenshots/07_stata_do_preview.png`
+  - `docs/demo/ChinaEconOS_demo.webm`
+- **Git 状态**：Phase 6 全部完成并验证通过，等待用户确认后执行最终 `git add / commit / push`。

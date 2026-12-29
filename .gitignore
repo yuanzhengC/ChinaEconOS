@@ -41,6 +41,11 @@ tmp/
 .tmp/
 .cache/
 
+# 本地大体积演示视频（保留在本地供作业打包使用，不推入 Git 历史）
+docs/demo/*.webm
+docs/demo/*.mp4
+examples/china_empirical_showcase/outputs/repro_verify_run/
+
 # 编辑器与操作系统杂项
 .vscode/
 .idea/
